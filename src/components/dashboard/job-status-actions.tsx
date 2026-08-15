@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { updateJobStatus } from "@/lib/db/actions";
+import { toast } from "sonner";
 import { CheckCircle2, CircleDot, XCircle } from "lucide-react";
 
 type JobStatus = "open" | "filled" | "completed" | "cancelled";
@@ -44,14 +45,31 @@ export function JobStatusActions({
         rejectRemainingPending: rejectPending,
       });
       if (!result.success) {
-        setError(result.error || "Something went wrong.");
+        const msg = result.error || "Something went wrong.";
+        setError(msg);
+        toast.error(msg);
         setLoading(false);
         return;
       }
       setConfirm(null);
+      if (statusTarget === "filled") {
+        toast.success("Position marked filled", {
+          description:
+            result.rejectedCount && result.rejectedCount > 0
+              ? `${result.rejectedCount} pending applicant${result.rejectedCount !== 1 ? "s" : ""} declined.`
+              : "Accepted professionals stay booked.",
+        });
+      } else if (statusTarget === "completed") {
+        toast.success("Position marked completed", {
+          description: "You can leave reviews for professionals.",
+        });
+      } else if (statusTarget === "cancelled") {
+        toast.success("Position cancelled");
+      }
       onDone?.();
     } catch {
       setError("Failed to update position. Please try again.");
+      toast.error("Failed to update position. Please try again.");
     } finally {
       setLoading(false);
     }

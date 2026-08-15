@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, X } from "lucide-react";
+import { toast } from "sonner";
 import { updateClinicProfile } from "@/lib/db/actions";
 
 interface ClinicData {
@@ -61,12 +62,16 @@ export function ClinicProfileEdit({
 
       if (result.success) {
         setSaved(true);
+        toast.success("Clinic profile updated");
         setTimeout(() => {
           onSaved();
         }, 1500);
+      } else {
+        toast.error("Failed to save profile");
       }
     } catch {
       setError("Failed to save. Please try again.");
+      toast.error("Failed to save. Please try again.");
     } finally {
       setSaving(false);
     }

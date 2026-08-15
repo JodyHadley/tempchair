@@ -23,6 +23,11 @@ import { OnboardingChecklist } from "./onboarding-checklist";
 import { MessagesInbox } from "./messages-inbox";
 import { JobStatusActions } from "./job-status-actions";
 import {
+  NextActionsPanel,
+  buildClinicNextActions,
+} from "./next-actions";
+import { toast } from "sonner";
+import {
   Star,
   MapPin,
   CalendarDays,
@@ -36,7 +41,6 @@ import {
   Plus,
   DollarSign,
   Crown,
-  AlertCircle,
 } from "lucide-react";
 import type { getClinicDashboardData } from "@/lib/db/actions";
 
@@ -78,8 +82,25 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
       router.replace("/dashboard", { scroll: false });
     }
     const tab = searchParams.get("tab");
-    if (tab === "messages" || tab === "applications" || tab === "positions") {
+    if (tab === "messages" || tab === "applications" || tab === "positions" || tab === "billing") {
       setActiveTab(tab);
+    }
+    const payment = searchParams.get("payment");
+    if (payment === "success") {
+      toast.success("Payment successful", {
+        description: "You can post your position now.",
+      });
+      router.replace("/dashboard?post=1", { scroll: false });
+    } else if (payment === "premium_success") {
+      toast.success("Welcome to Premium", {
+        description: "Unlimited postings and market insights are unlocked.",
+      });
+      router.replace("/dashboard?tab=billing", { scroll: false });
+    } else if (payment === "cancelled") {
+      toast.message("Checkout cancelled", {
+        description: "No charge was made.",
+      });
+      router.replace("/dashboard", { scroll: false });
     }
   }, [searchParams, router]);
 
@@ -140,6 +161,27 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
     Boolean(clinic.description?.trim()) &&
     clinic.description.length > 20;
 
+  const openJobsList = jobs
+    .filter((j) => j.status === "open")
+    .sort(
+      (a, b) =>
+        new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
+    );
+  const soonestOpenJob = openJobsList[0]
+    ? { title: openJobsList[0].title, dates: openJobsList[0].dates }
+    : null;
+
+  const nextActions = buildClinicNextActions({
+    profileComplete,
+    jobsCount: jobs.length,
+    openJobs,
+    pendingApps,
+    unreadMessages: totalUnreadMessages,
+    trialDaysLeft: trialDaysLeft ?? null,
+    isPremium: Boolean(isPremium),
+    soonestOpenJob,
+  });
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8">
@@ -176,23 +218,6 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
         ]}
       />
 
-      {pendingApps > 0 && activeTab === "overview" && (
-        <button
-          type="button"
-          onClick={() => setActiveTab("applications")}
-          className="mb-6 flex w-full items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-left transition-colors hover:bg-amber-500/15"
-        >
-          <AlertCircle className="h-5 w-5 shrink-0 text-amber-600" />
-          <div className="flex-1">
-            <p className="text-sm font-medium">
-              {pendingApps} applicant{pendingApps !== 1 ? "s" : ""} waiting for a response
-            </p>
-            <p className="text-xs text-muted-foreground">Accept or decline so professionals know where they stand.</p>
-          </div>
-          <span className="text-sm font-medium text-primary">Review →</span>
-        </button>
-      )}
-
       <Tabs value={activeTab} onValueChange={(v) => v && setActiveTab(v)}>
         <TabsList variant="line" className="mb-6 w-full max-w-full overflow-x-auto justify-start">
           <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -220,6 +245,9 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
 
         {/* Overview Tab */}
         <TabsContent value="overview">
+          <div className="mb-6">
+            <NextActionsPanel items={nextActions} onTabChange={setActiveTab} />
+          </div>
           <div className="grid gap-6 lg:grid-cols-3">
             {editing ? (
               <div className="lg:col-span-1">

@@ -30,6 +30,7 @@ import {
   getCredentialDownloadUrl,
   uploadCredentialFile,
 } from "@/lib/db/credential-actions";
+import { toast } from "sonner";
 
 const CREDENTIAL_TYPES = [
   { value: "STATE_LICENSE", label: "State Dental License", roles: ["Hygienist", "Assistant", "Dentist"] },
@@ -107,7 +108,7 @@ export function CredentialVault({
     setSaving(true);
     setError("");
     try {
-      await addCredential({
+      const result = await addCredential({
         workerId,
         type: addType,
         name: addName || CREDENTIAL_TYPES.find((t) => t.value === addType)?.label || addType,
@@ -115,11 +116,18 @@ export function CredentialVault({
         issuedBy: addIssuedBy,
         expiresAt: addExpires,
       });
+      if (!result.success) {
+        setError(result.error || "Failed to add credential.");
+        toast.error(result.error || "Failed to add credential.");
+        return;
+      }
       setShowAdd(false);
       setAddType(""); setAddName(""); setAddNumber(""); setAddIssuedBy(""); setAddExpires("");
+      toast.success("Credential added");
       onRefresh?.();
     } catch {
       setError("Failed to add credential.");
+      toast.error("Failed to add credential.");
     } finally {
       setSaving(false);
     }
@@ -130,18 +138,28 @@ export function CredentialVault({
     const formData = new FormData();
     formData.append("file", file);
     try {
-      await uploadCredentialFile(credId, workerId, formData);
+      const result = await uploadCredentialFile(credId, workerId, formData);
+      if (!result.success) {
+        toast.error(result.error || "Upload failed");
+        return;
+      }
+      toast.success("Document uploaded");
       onRefresh?.();
     } catch {
-      // Silent fail — could add error UI
+      toast.error("Upload failed");
     } finally {
       setUploadingId(null);
     }
   }
 
   async function handleDelete(credId: string) {
-    await deleteCredential(credId, workerId);
-    onRefresh?.();
+    const result = await deleteCredential(credId, workerId);
+    if (result.success) {
+      toast.success("Credential removed");
+      onRefresh?.();
+    } else {
+      toast.error(result.error || "Could not delete credential");
+    }
   }
 
   async function handleViewDocument(credId: string) {

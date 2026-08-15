@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { CheckCircle2, XCircle } from "lucide-react";
+import { toast } from "sonner";
 import { respondToApplication } from "@/lib/db/actions";
 
 export function ApplicationRespondButtons({
@@ -47,14 +48,26 @@ export function ApplicationRespondButtons({
         decision: confirm,
       });
       if (!result.success) {
-        setError(result.error || "Something went wrong.");
+        const msg = result.error || "Something went wrong.";
+        setError(msg);
+        toast.error(msg);
         setLoading(false);
         return;
       }
       setConfirm(null);
+      if (confirm === "accepted") {
+        toast.success(`Accepted ${workerName}`, {
+          description: `They were notified about ${jobTitle}.`,
+        });
+      } else {
+        toast.success(`Declined ${workerName}`, {
+          description: "They were notified by email.",
+        });
+      }
       onDone?.();
     } catch {
       setError("Something went wrong. Please try again.");
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }

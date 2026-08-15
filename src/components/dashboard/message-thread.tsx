@@ -11,6 +11,7 @@ import {
   getMessagesForApplication,
   markMessagesAsRead,
 } from "@/lib/db/message-actions";
+import { toast } from "sonner";
 
 interface MessageData {
   id: string;
@@ -82,6 +83,9 @@ export function MessageThread({
     if (result.success) {
       setNewMessage("");
       await loadMessages();
+      toast.success("Message sent");
+    } else {
+      toast.error(result.error || "Failed to send message");
     }
     setSending(false);
   }

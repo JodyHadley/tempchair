@@ -14,6 +14,7 @@ import {
   Clock,
   MapPin,
 } from "lucide-react";
+import { toast } from "sonner";
 import { applyToJob } from "@/lib/db/actions";
 
 interface ApplyFormProps {
@@ -66,15 +67,21 @@ export function ApplyForm({
       });
 
       if (!result.success) {
-        setError(result.error || "Failed to submit application.");
+        const msg = result.error || "Failed to submit application.";
+        setError(msg);
+        toast.error(msg);
         setSaving(false);
         return;
       }
 
       setSaved(true);
+      toast.success("Application submitted", {
+        description: `${clinicName} will review and get back to you.`,
+      });
       setTimeout(onApplied, 2000);
     } catch {
       setError("Something went wrong. Please try again.");
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setSaving(false);
     }

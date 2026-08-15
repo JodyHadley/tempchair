@@ -19,6 +19,10 @@ import { ChangePassword } from "./change-password";
 import { EmptyState } from "./empty-state";
 import { OnboardingChecklist } from "./onboarding-checklist";
 import { MessagesInbox } from "./messages-inbox";
+import {
+  NextActionsPanel,
+  buildWorkerNextActions,
+} from "./next-actions";
 import { cn } from "@/lib/utils";
 import {
   Star,
@@ -122,6 +126,30 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
   const totalUnreadMessages = messageThreads.reduce((sum, t) => sum + t.unreadCount, 0);
   const openApplicationId = searchParams.get("application");
 
+  const expiringCredentials = credentials.filter((c) => {
+    if (!c.expiresAt) return false;
+    const days = Math.ceil(
+      (new Date(c.expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+    );
+    return days <= 30;
+  }).length;
+
+  const reviewedJobIds = new Set(reviewsGiven.map((r) => r.jobId));
+  const completedNeedingReview = completedShifts.filter(
+    (a) => !reviewedJobIds.has(a.job.id),
+  ).length;
+
+  const nextActions = buildWorkerNextActions({
+    profileComplete,
+    credentialsCount: credentials.length,
+    applicationsCount: applications.length,
+    pendingApps,
+    upcomingShifts,
+    unreadMessages: totalUnreadMessages,
+    expiringCredentials,
+    completedNeedingReview,
+  });
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8">
@@ -184,6 +212,9 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
 
         {/* Overview Tab */}
         <TabsContent value="overview">
+          <div className="mb-6">
+            <NextActionsPanel items={nextActions} onTabChange={setActiveTab} />
+          </div>
           <div className="grid gap-6 lg:grid-cols-3">
             {editing ? (
               <div className="lg:col-span-1">

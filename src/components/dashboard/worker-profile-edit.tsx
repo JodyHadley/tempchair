@@ -15,6 +15,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { CheckCircle2, X, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { updateWorkerProfile } from "@/lib/db/actions";
 
 interface WorkerData {
@@ -85,12 +86,16 @@ export function WorkerProfileEdit({
 
       if (result.success) {
         setSaved(true);
+        toast.success("Profile updated");
         setTimeout(() => {
           onSaved();
         }, 1500);
+      } else {
+        toast.error("Failed to save profile");
       }
     } catch {
       setError("Failed to save. Please try again.");
+      toast.error("Failed to save. Please try again.");
     } finally {
       setSaving(false);
     }
