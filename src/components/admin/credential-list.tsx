@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ShieldCheck, FileText, ExternalLink } from "lucide-react";
 import { verifyCredential } from "@/lib/db/admin-actions";
+import { getAdminCredentialDownloadUrl } from "@/lib/db/credential-actions";
 
 interface CredentialData {
   id: string;
@@ -39,6 +40,13 @@ export function AdminCredentialList({ credentials }: { credentials: CredentialDa
     setVerifying(null);
   }
 
+  async function handleView(credId: string) {
+    const result = await getAdminCredentialDownloadUrl(credId);
+    if (result.success && result.url) {
+      window.open(result.url, "_blank", "noopener,noreferrer");
+    }
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -69,16 +77,15 @@ export function AdminCredentialList({ credentials }: { credentials: CredentialDa
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {cred.fileUrl && (
-                  <a
-                    href={cred.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => handleView(cred.id)}
                     className="text-xs text-primary hover:underline flex items-center gap-0.5"
                   >
                     <FileText className="h-3 w-3" />
                     View
                     <ExternalLink className="h-2.5 w-2.5" />
-                  </a>
+                  </button>
                 )}
                 <Button
                   size="sm"

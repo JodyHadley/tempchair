@@ -2,6 +2,7 @@
 
 import { prisma } from "./prisma";
 import { createClient } from "@supabase/supabase-js";
+import { requireSession } from "@/lib/auth/session";
 
 function getAdminClient() {
   return createClient(
@@ -145,6 +146,15 @@ export async function createProfileForGoogleUser(data: {
   clinicName?: string;
   contactName?: string;
 }) {
+  // Must be signed in as the same auth user completing profile setup
+  const session = await requireSession();
+  if (session.authUserId !== data.authUserId) {
+    return { success: false, error: "Unauthorized profile setup." };
+  }
+  if (session.email && data.email && session.email.toLowerCase() !== data.email.toLowerCase()) {
+    return { success: false, error: "Email mismatch." };
+  }
+
   const supabase = getAdminClient();
   const profileId = crypto.randomUUID();
 

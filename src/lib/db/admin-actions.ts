@@ -3,8 +3,11 @@
 import { prisma } from "./prisma";
 import { stripe } from "@/lib/stripe/stripe";
 import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "@/lib/auth/session";
 
 export async function getAdminDashboardData() {
+  await requireAdmin();
+
   const now = new Date();
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -115,6 +118,8 @@ export async function getAdminDashboardData() {
 }
 
 export async function toggleClinicPremium(clinicId: string) {
+  await requireAdmin();
+
   const clinic = await prisma.clinicProfile.findUnique({ where: { id: clinicId }, select: { premiumTier: true } });
   if (!clinic) return { error: "Clinic not found." };
 
@@ -127,6 +132,8 @@ export async function toggleClinicPremium(clinicId: string) {
 }
 
 export async function verifyCredential(credentialId: string) {
+  await requireAdmin();
+
   await prisma.credential.update({
     where: { id: credentialId },
     data: { verified: true },
@@ -135,6 +142,8 @@ export async function verifyCredential(credentialId: string) {
 }
 
 export async function getPendingCredentials() {
+  await requireAdmin();
+
   return prisma.credential.findMany({
     where: { verified: false, fileUrl: { not: null } },
     include: {
@@ -146,6 +155,8 @@ export async function getPendingCredentials() {
 }
 
 export async function adminSendPasswordReset(email: string) {
+  await requireAdmin();
+
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -197,6 +208,8 @@ export async function adminSendPasswordReset(email: string) {
 }
 
 export async function getAllUsers() {
+  await requireAdmin();
+
   const [workers, clinics] = await Promise.all([
     prisma.workerProfile.findMany({
       orderBy: { createdAt: "desc" },

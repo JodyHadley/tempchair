@@ -27,6 +27,7 @@ import {
 import {
   addCredential,
   deleteCredential,
+  getCredentialDownloadUrl,
   uploadCredentialFile,
 } from "@/lib/db/credential-actions";
 
@@ -141,6 +142,15 @@ export function CredentialVault({
   async function handleDelete(credId: string) {
     await deleteCredential(credId, workerId);
     onRefresh?.();
+  }
+
+  async function handleViewDocument(credId: string) {
+    const result = await getCredentialDownloadUrl(credId);
+    if (result.success && "url" in result && result.url) {
+      window.open(result.url, "_blank", "noopener,noreferrer");
+    } else {
+      setError(("error" in result && result.error) || "Could not open document.");
+    }
   }
 
   const expiringSoon = credentials.filter((c) => {
@@ -284,6 +294,13 @@ export function CredentialVault({
                     <div className="flex items-center gap-2 text-xs">
                       <FileText className="h-3.5 w-3.5 text-primary" />
                       <span className="text-muted-foreground truncate">{cred.fileName || "Document uploaded"}</span>
+                      <button
+                        type="button"
+                        className="text-primary hover:underline"
+                        onClick={() => handleViewDocument(cred.id)}
+                      >
+                        View
+                      </button>
                       <label className="cursor-pointer text-primary hover:underline">
                         Replace
                         <input

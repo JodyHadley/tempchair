@@ -20,6 +20,8 @@ import { ChangePassword } from "./change-password";
 import { ApplicationRespondButtons } from "./application-respond-buttons";
 import { EmptyState } from "./empty-state";
 import { OnboardingChecklist } from "./onboarding-checklist";
+import { MessagesInbox } from "./messages-inbox";
+import { JobStatusActions } from "./job-status-actions";
 import {
   Star,
   MapPin,
@@ -75,6 +77,10 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
       setShowPostForm(true);
       router.replace("/dashboard", { scroll: false });
     }
+    const tab = searchParams.get("tab");
+    if (tab === "messages" || tab === "applications" || tab === "positions") {
+      setActiveTab(tab);
+    }
   }, [searchParams, router]);
 
   if (!clinic) return null;
@@ -82,6 +88,48 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
   const allApplications = jobs.flatMap((job) =>
     job.applications.map((app) => ({ ...app, job })),
   );
+
+  const messageThreads = allApplications
+    .filter((a) => a.status === "pending" || a.status === "accepted")
+    .map((app) => {
+      const msgs = app.messages ?? [];
+      const unread = msgs.filter(
+        (m: { senderRole: string; readAt: Date | null }) =>
+          m.senderRole === "worker" && !m.readAt,
+      ).length;
+      const last = [...msgs].sort(
+        (a: { createdAt: Date }, b: { createdAt: Date }) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      )[0];
+      return {
+        applicationId: app.id,
+        jobTitle: app.job.title,
+        jobDates: app.job.dates,
+        otherName: `${app.worker.firstName} ${app.worker.lastName}`,
+        otherInitials: app.worker.initials,
+        applicationStatus: app.status,
+        lastMessage: last
+          ? {
+              content: last.content,
+              senderRole: last.senderRole,
+              senderName: last.senderName,
+              createdAt: last.createdAt,
+            }
+          : null,
+        unreadCount: unread,
+        messageCount: msgs.length,
+      };
+    })
+    .sort((a, b) => {
+      if (a.unreadCount > 0 && b.unreadCount === 0) return -1;
+      if (b.unreadCount > 0 && a.unreadCount === 0) return 1;
+      const aTime = a.lastMessage ? new Date(a.lastMessage.createdAt).getTime() : 0;
+      const bTime = b.lastMessage ? new Date(b.lastMessage.createdAt).getTime() : 0;
+      return bTime - aTime;
+    });
+
+  const totalUnreadMessages = messageThreads.reduce((sum, t) => sum + t.unreadCount, 0);
+  const openApplicationId = searchParams.get("application");
 
   const openJobs = jobs.filter((j) => j.status === "open").length;
   const pendingApps = allApplications.filter((a) => a.status === "pending").length;
@@ -146,7 +194,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
       )}
 
       <Tabs value={activeTab} onValueChange={(v) => v && setActiveTab(v)}>
-        <TabsList variant="line" className="mb-6">
+        <TabsList variant="line" className="mb-6 w-full max-w-full overflow-x-auto justify-start">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="positions">Positions ({jobs.length})</TabsTrigger>
           <TabsTrigger value="applications">
@@ -154,6 +202,14 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
             {pendingApps > 0 && (
               <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
                 {pendingApps}
+              </span>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="messages">
+            Messages
+            {totalUnreadMessages > 0 && (
+              <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                {totalUnreadMessages}
               </span>
             )}
           </TabsTrigger>
@@ -510,6 +566,13 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                       <div className="flex flex-col items-end gap-2">
                         <span className="text-sm font-bold text-primary">{job.rate}</span>
                         <p className="text-xs text-muted-foreground">{job.posted}</p>
+                        <JobStatusActions
+                          jobId={job.id}
+                          clinicId={clinic.id}
+                          status={job.status}
+                          pendingCount={job.applications.filter((a) => a.status === "pending").length}
+                          onDone={() => onRefresh?.()}
+                        />
                         <Button
                           size="sm"
                           variant="outline"
@@ -525,6 +588,20 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
               );
             })}
           </div>
+        </TabsContent>
+
+        {/* Messages inbox */}
+        <TabsContent value="messages">
+          <MessagesInbox
+            threads={messageThreads}
+            currentRole="clinic"
+            currentName={clinic.name}
+            currentId={clinic.id}
+            emptyActionLabel="Post a position"
+            onEmptyAction={() => setActiveTab("positions")}
+            initialApplicationId={openApplicationId}
+            onThreadOpened={() => onRefresh?.()}
+          />
         </TabsContent>
 
         {/* Applicants Tab */}

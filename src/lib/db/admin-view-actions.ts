@@ -2,8 +2,11 @@
 
 import { prisma } from "./prisma";
 import { stripe } from "@/lib/stripe/stripe";
+import { requireAdmin } from "@/lib/auth/session";
 
 export async function getAllWorkers() {
+  await requireAdmin();
+
   return prisma.workerProfile.findMany({
     orderBy: { createdAt: "desc" },
     include: {
@@ -13,6 +16,8 @@ export async function getAllWorkers() {
 }
 
 export async function getAllClaimedClinics() {
+  await requireAdmin();
+
   return prisma.clinicProfile.findMany({
     orderBy: { createdAt: "desc" },
     include: {
@@ -22,6 +27,8 @@ export async function getAllClaimedClinics() {
 }
 
 export async function getAllJobs() {
+  await requireAdmin();
+
   return prisma.jobPosting.findMany({
     orderBy: { createdAt: "desc" },
     include: {
@@ -32,6 +39,8 @@ export async function getAllJobs() {
 }
 
 export async function getAllApplications() {
+  await requireAdmin();
+
   return prisma.application.findMany({
     orderBy: { createdAt: "desc" },
     include: {
@@ -43,6 +52,8 @@ export async function getAllApplications() {
 }
 
 export async function getAllTransactions() {
+  await requireAdmin();
+
   try {
     const charges = await stripe.charges.list({ limit: 100 });
     return charges.data.map((c) => ({

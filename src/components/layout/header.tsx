@@ -16,11 +16,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Menu, LogOut, LayoutDashboard, HelpCircle, X } from "lucide-react";
+import { Menu, LogOut, LayoutDashboard, HelpCircle, X, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useHelp } from "@/lib/help-context";
 import { useAuth } from "@/lib/auth-context";
 import { Logo } from "@/components/layout/logo";
+import { getUnreadMessageCount } from "@/lib/db/message-actions";
 
 const publicNav = [
   { name: "Find Workers", href: "/workers" },
@@ -42,6 +43,7 @@ const clinicNav = [
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showHelpTip, setShowHelpTip] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const { user, isLoading, signOut } = useAuth();
   const { helpMode, toggleHelp } = useHelp();
   const router = useRouter();
@@ -51,12 +53,18 @@ export function Header() {
   useEffect(() => {
     if (!user) {
       setShowHelpTip(false);
+      setUnreadMessages(0);
       return;
     }
     try {
       setShowHelpTip(localStorage.getItem("help-tip-dismissed") !== "1");
     } catch {
       setShowHelpTip(true);
+    }
+    if (user.role === "worker" || user.role === "clinic") {
+      getUnreadMessageCount(user.id, user.role)
+        .then(setUnreadMessages)
+        .catch(() => setUnreadMessages(0));
     }
   }, [user]);
 
@@ -99,6 +107,21 @@ export function Header() {
             <div className="h-8 w-20" />
           ) : user ? (
             <>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push("/dashboard?tab=messages")}
+              title="Messages"
+              className="relative gap-1.5"
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span className="text-sm hidden lg:inline">Messages</span>
+              {unreadMessages > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                  {unreadMessages > 9 ? "9+" : unreadMessages}
+                </span>
+              )}
+            </Button>
             <Button
               variant={helpMode ? "default" : "ghost"}
               size="sm"
@@ -218,6 +241,17 @@ export function Header() {
                 <div className="flex flex-col gap-3 border-t pt-4">
                   {user ? (
                     <>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setMobileOpen(false);
+                          router.push("/dashboard?tab=messages");
+                        }}
+                      >
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        Messages
+                        {unreadMessages > 0 ? ` (${unreadMessages})` : ""}
+                      </Button>
                       <Button
                         variant={helpMode ? "default" : "outline"}
                         onClick={() => {

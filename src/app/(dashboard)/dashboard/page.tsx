@@ -8,6 +8,20 @@ import { ClinicDashboard } from "@/components/dashboard/clinic-dashboard";
 import { GoogleProfileSetup } from "@/components/auth/google-profile-setup";
 import { getWorkerDashboardData, getClinicDashboardData } from "@/lib/db/actions";
 
+function WorkerDashboardSuspense({
+  data,
+  onRefresh,
+}: {
+  data: Awaited<ReturnType<typeof getWorkerDashboardData>>;
+  onRefresh: () => void;
+}) {
+  return (
+    <Suspense fallback={<LoadingSkeleton />}>
+      <WorkerDashboard data={data} onRefresh={onRefresh} />
+    </Suspense>
+  );
+}
+
 type WorkerData = Awaited<ReturnType<typeof getWorkerDashboardData>>;
 type ClinicData = Awaited<ReturnType<typeof getClinicDashboardData>>;
 
@@ -89,7 +103,7 @@ export default function DashboardPage() {
   }
 
   if (user.role === "worker" && workerData?.worker) {
-    return <WorkerDashboard data={workerData} onRefresh={refreshData} />;
+    return <WorkerDashboardSuspense data={workerData} onRefresh={refreshData} />;
   }
 
   if (user.role === "clinic" && clinicData?.clinic) {

@@ -2,6 +2,7 @@
 
 import { prisma } from "./prisma";
 import { stripe } from "@/lib/stripe/stripe";
+import { requireAdmin } from "@/lib/auth/session";
 
 function getDaysAgo(days: number) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
@@ -12,6 +13,8 @@ function formatDate(date: Date) {
 }
 
 export async function getSignupDetails() {
+  await requireAdmin();
+
   const thirtyDaysAgo = getDaysAgo(30);
 
   const [workers, clinics] = await Promise.all([
@@ -44,6 +47,8 @@ export async function getSignupDetails() {
 }
 
 export async function getJobDetails() {
+  await requireAdmin();
+
   const jobs = await prisma.jobPosting.findMany({
     orderBy: { createdAt: "desc" },
     include: {
@@ -73,6 +78,8 @@ export async function getJobDetails() {
 }
 
 export async function getApplicationDetails() {
+  await requireAdmin();
+
   const applications = await prisma.application.findMany({
     orderBy: { createdAt: "desc" },
     include: {
@@ -95,6 +102,8 @@ export async function getApplicationDetails() {
 }
 
 export async function getRevenueDetails() {
+  await requireAdmin();
+
   let payments: {
     id: string;
     amount: number;
@@ -136,6 +145,8 @@ export async function getRevenueDetails() {
 }
 
 export async function getEngagementDetails() {
+  await requireAdmin();
+
   const [messages, reviews, credentials] = await Promise.all([
     prisma.message.findMany({
       orderBy: { createdAt: "desc" },

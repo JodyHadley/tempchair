@@ -1,15 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { MapPin, Clock, CalendarDays, Building2, CheckCircle2, Filter, X, Star } from "lucide-react";
+import { MapPin, Clock, CalendarDays, Building2, CheckCircle2, Filter, X, Star, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { ApplyForm } from "./apply-form";
+
+const SPECIALTIES = ["All", "Hygienist", "Assistant", "Dentist"] as const;
+type SpecialtyFilter = (typeof SPECIALTIES)[number];
+type DateWindow = "any" | "week" | "twoWeeks";
 
 interface JobData {
   id: string;
@@ -78,62 +83,124 @@ export function JobListings({
   const [appliedJobs, setAppliedJobs] = useState<Set<string>>(
     new Set(workerApplications.map((a) => a.jobId)),
   );
-  const [showAll, setShowAll] = useState(false);
+  const [specialty, setSpecialty] = useState<SpecialtyFilter>(
+    workerSpecialty && SPECIALTIES.includes(workerSpecialty as SpecialtyFilter)
+      ? (workerSpecialty as SpecialtyFilter)
+      : "All",
+  );
+  const [query, setQuery] = useState("");
+  const [dateWindow, setDateWindow] = useState<DateWindow>("any");
 
   const isWorker = user?.role === "worker";
   const isClinic = user?.role === "clinic";
 
-  const filteredJobs =
-    isWorker && workerSpecialty && !showAll
-      ? jobs.filter((job) => job.type === workerSpecialty)
-      : jobs;
+  const filteredJobs = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-  const hiddenCount =
-    isWorker && workerSpecialty
-      ? jobs.length - jobs.filter((j) => j.type === workerSpecialty).length
-      : 0;
+    return jobs.filter((job) => {
+      if (specialty !== "All" && job.type !== specialty) return false;
+
+      if (dateWindow !== "any" && job.startDate) {
+        const start = new Date(job.startDate);
+        if (!Number.isNaN(start.getTime())) {
+          const diffDays = Math.round(
+            (new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime() -
+              startOfToday.getTime()) /
+              (1000 * 60 * 60 * 24),
+          );
+          if (dateWindow === "week" && (diffDays < 0 || diffDays > 7)) return false;
+          if (dateWindow === "twoWeeks" && (diffDays < 0 || diffDays > 14)) return false;
+        }
+      }
+
+      if (q) {
+        const haystack = [
+          job.title,
+          job.type,
+          job.description,
+          job.clinic.name,
+          job.clinic.location,
+          job.rate,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+
+      return true;
+    });
+  }, [jobs, specialty, query, dateWindow]);
+
+  const filtersActive = specialty !== "All" || query.trim() !== "" || dateWindow !== "any";
+
+  function clearFilters() {
+    setSpecialty("All");
+    setQuery("");
+    setDateWindow("any");
+  }
 
   return (
     <div className="space-y-4">
-      {isWorker && workerSpecialty && (
-        <div className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-2.5">
-          <div className="flex items-center gap-2 text-sm">
-            <Filter className="h-4 w-4 text-muted-foreground" />
-            {showAll ? (
-              <span className="text-muted-foreground">
-                Showing <strong className="text-foreground">all {jobs.length}</strong> positions
-              </span>
-            ) : (
-              <span className="text-muted-foreground">
-                Showing{" "}
-                <strong className="text-foreground">
-                  {filteredJobs.length} {workerSpecialty}
-                </strong>{" "}
-                position{filteredJobs.length !== 1 ? "s" : ""}
-                {hiddenCount > 0 && (
-                  <span>
-                    {" "}
-                    ({hiddenCount} other{hiddenCount !== 1 ? "s" : ""} hidden)
-                  </span>
-                )}
-              </span>
-            )}
-          </div>
-          <Button variant="ghost" size="sm" className="text-xs" onClick={() => setShowAll(!showAll)}>
-            {showAll ? (
-              <>
-                <Filter className="h-3 w-3 mr-1" />
-                Show My Specialty
-              </>
-            ) : (
-              <>
-                <X className="h-3 w-3 mr-1" />
-                Show All Jobs
-              </>
-            )}
-          </Button>
+      <div className="space-y-3 rounded-lg border bg-muted/30 p-3 sm:p-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search clinic, city, title…"
+            className="pl-9 bg-background"
+            aria-label="Search jobs"
+          />
         </div>
-      )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Filter className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          {SPECIALTIES.map((s) => (
+            <Button
+              key={s}
+              size="sm"
+              variant={specialty === s ? "default" : "outline"}
+              className="h-7 text-xs"
+              onClick={() => setSpecialty(s)}
+            >
+              {s === "All" ? "All roles" : s}
+            </Button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: "any", label: "Any start" },
+              { id: "week", label: "Starts within 7 days" },
+              { id: "twoWeeks", label: "Starts within 14 days" },
+            ] as const
+          ).map((opt) => (
+            <Button
+              key={opt.id}
+              size="sm"
+              variant={dateWindow === opt.id ? "default" : "outline"}
+              className="h-7 text-xs"
+              onClick={() => setDateWindow(opt.id)}
+            >
+              {opt.label}
+            </Button>
+          ))}
+          {filtersActive && (
+            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={clearFilters}>
+              <X className="h-3 w-3 mr-1" />
+              Clear filters
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Showing <strong className="text-foreground">{filteredJobs.length}</strong> of {jobs.length}{" "}
+          position{jobs.length !== 1 ? "s" : ""}
+          {isWorker && workerSpecialty && specialty === workerSpecialty
+            ? ` · filtered to your specialty`
+            : null}
+        </p>
+      </div>
 
       {filteredJobs.map((job) => {
         const alreadyApplied = appliedJobs.has(job.id);
@@ -241,16 +308,16 @@ export function JobListings({
         );
       })}
 
-      {filteredJobs.length === 0 && isWorker && workerSpecialty && !showAll && (
+      {filteredJobs.length === 0 && (
         <Card>
           <CardContent className="p-8 text-center">
-            <p className="font-medium">No open {workerSpecialty.toLowerCase()} positions right now.</p>
+            <p className="font-medium">No positions match your filters.</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Check other roles or check back soon — new shifts post often.
+              Try another specialty, city, or start window — new shifts post often.
             </p>
-            {hiddenCount > 0 && (
-              <Button variant="default" size="sm" className="mt-4" onClick={() => setShowAll(true)}>
-                View {hiddenCount} other position{hiddenCount !== 1 ? "s" : ""}
+            {filtersActive && (
+              <Button variant="default" size="sm" className="mt-4" onClick={clearFilters}>
+                Clear filters
               </Button>
             )}
           </CardContent>

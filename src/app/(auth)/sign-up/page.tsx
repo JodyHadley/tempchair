@@ -270,10 +270,10 @@ function SignUpForm() {
                 <Input
                   id="password"
                   type="password"
-                  placeholder="Create a password (6+ characters)"
+                  placeholder="Create a password (8+ characters)"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  minLength={6}
+                  minLength={8}
                   required
                 />
               </div>

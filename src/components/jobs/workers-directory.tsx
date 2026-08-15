@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sheet,
@@ -13,9 +14,12 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { MapPin, Star, Clock, Briefcase } from "lucide-react";
+import { MapPin, Star, Clock, Briefcase, Search, Filter, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
+
+const SPECIALTIES = ["All", "Hygienist", "Assistant", "Dentist"] as const;
+type SpecialtyFilter = (typeof SPECIALTIES)[number];
 
 export type WorkerListItem = {
   id: string;
@@ -36,11 +40,95 @@ export type WorkerListItem = {
 export function WorkersDirectory({ workers }: { workers: WorkerListItem[] }) {
   const { user } = useAuth();
   const [selected, setSelected] = useState<WorkerListItem | null>(null);
+  const [specialty, setSpecialty] = useState<SpecialtyFilter>("All");
+  const [query, setQuery] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return workers.filter((worker) => {
+      if (specialty !== "All" && worker.specialty !== specialty) return false;
+      if (!q) return true;
+      const haystack = [
+        worker.firstName,
+        worker.lastName,
+        worker.specialty,
+        worker.location,
+        worker.bio,
+        worker.experience,
+        worker.availability,
+        worker.hourlyRate,
+        ...worker.certifications,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [workers, specialty, query]);
+
+  const filtersActive = specialty !== "All" || query.trim() !== "";
+
+  function clearFilters() {
+    setSpecialty("All");
+    setQuery("");
+  }
 
   return (
     <>
+      <div className="mt-6 space-y-3 rounded-lg border bg-muted/30 p-3 sm:p-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search name, city, certifications…"
+            className="pl-9 bg-background"
+            aria-label="Search professionals"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Filter className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          {SPECIALTIES.map((s) => (
+            <Button
+              key={s}
+              size="sm"
+              variant={specialty === s ? "default" : "outline"}
+              className="h-7 text-xs"
+              onClick={() => setSpecialty(s)}
+            >
+              {s === "All" ? "All roles" : s}
+            </Button>
+          ))}
+          {filtersActive && (
+            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={clearFilters}>
+              <X className="h-3 w-3 mr-1" />
+              Clear filters
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Showing <strong className="text-foreground">{filtered.length}</strong> of {workers.length}{" "}
+          professional{workers.length !== 1 ? "s" : ""}
+        </p>
+      </div>
+
+      {filtered.length === 0 ? (
+        <Card className="mt-8">
+          <CardContent className="p-8 text-center">
+            <p className="font-medium">No professionals match your filters.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Try another specialty or clear the search.
+            </p>
+            {filtersActive && (
+              <Button size="sm" className="mt-4" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
       <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {workers.map((worker) => (
+        {filtered.map((worker) => (
           <Card key={worker.id} className="hover:shadow-md transition-shadow">
             <CardContent className="p-6">
               <div className="flex items-start gap-4">

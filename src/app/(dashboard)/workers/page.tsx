@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { getAllWorkers } from "@/lib/db/queries";
 import { WorkersDirectory } from "@/components/jobs/workers-directory";
 import { createMetadata } from "@/lib/seo";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = createMetadata({
   title: "Find Dental Professionals",
@@ -17,6 +18,26 @@ export const metadata: Metadata = createMetadata({
 
 export default async function WorkersPage() {
   const workers = await getAllWorkers();
+
+  let cta: { href: string; label: string } = {
+    href: "/sign-up?role=worker",
+    label: "List Your Profile",
+  };
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user?.user_metadata?.role === "clinic") {
+      cta = { href: "/dashboard?post=1", label: "Post a Position" };
+    } else if (user?.user_metadata?.role === "worker") {
+      cta = { href: "/dashboard", label: "Your Dashboard" };
+    } else if (!user) {
+      cta = { href: "/sign-up?role=clinic", label: "Hire Professionals" };
+    }
+  } catch {
+    /* guest */
+  }
 
   const workersData = workers.map((worker) => ({
     id: worker.id,
@@ -43,8 +64,8 @@ export default async function WorkersPage() {
             Browse qualified hygienists, assistants, and dentists available for temp work.
           </p>
         </div>
-        <Link href="/sign-up?role=worker" className={cn(buttonVariants())}>
-          List Your Profile
+        <Link href={cta.href} className={cn(buttonVariants())}>
+          {cta.label}
         </Link>
       </div>
 

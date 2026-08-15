@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { AdminSignOut } from "@/components/admin/admin-header";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { createMetadata } from "@/lib/seo";
+import { getSessionUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = createMetadata({
   title: "Admin",
@@ -17,10 +17,9 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const session = await getSessionUser();
 
-  if (!user || !user.user_metadata?.isAdmin) {
+  if (!session || !session.isAdmin) {
     redirect("/sign-in");
   }
 
@@ -31,7 +30,7 @@ export default async function AdminLayout({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-primary">Admin Dashboard</span>
-              <span className="text-xs text-muted-foreground">— {user.email}</span>
+              <span className="text-xs text-muted-foreground">— {session.email}</span>
             </div>
             <AdminSignOut />
           </div>

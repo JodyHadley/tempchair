@@ -3,8 +3,18 @@
 import { prisma } from "./prisma";
 import { revalidatePath } from "next/cache";
 import { Resend } from "resend";
+import {
+  AuthError,
+  authFailure,
+  requireAdmin,
+  requireClinic,
+  requireSession,
+  requireWorker,
+} from "@/lib/auth/session";
 
 export async function getWorkerDashboardData(workerId: string) {
+  await requireWorker(workerId);
+
   const [worker, applications, reviews, reviewsGiven, credentials] = await Promise.all([
     prisma.workerProfile.findUnique({ where: { id: workerId } }),
     prisma.application.findMany({
@@ -35,6 +45,8 @@ export async function getWorkerDashboardData(workerId: string) {
 }
 
 export async function getClinicDashboardData(clinicId: string) {
+  await requireClinic(clinicId);
+
   const [clinic, jobs, reviews, reviewsGiven] = await Promise.all([
     prisma.clinicProfile.findUnique({ where: { id: clinicId } }),
     prisma.jobPosting.findMany({
@@ -145,6 +157,16 @@ export async function updateReview(
     isPrivate: boolean;
   },
 ) {
+  try {
+  const session = await requireSession();
+  const existing = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!existing) return { success: false, error: "Review not found." };
+  const owns =
+    (session.role === "worker" && existing.fromWorkerId === session.profileId) ||
+    (session.role === "clinic" && existing.fromClinicId === session.profileId) ||
+    session.isAdmin;
+  if (!owns) return { success: false, error: "You can only edit your own reviews." };
+
   const review = await prisma.review.update({
     where: { id: reviewId },
     data: {
@@ -181,6 +203,9 @@ export async function updateReview(
 
   revalidatePath("/dashboard");
   return { success: true };
+  } catch (err) {
+    return authFailure(err);
+  }
 }
 
 export async function updateWorkerProfile(
@@ -197,6 +222,8 @@ export async function updateWorkerProfile(
     certifications: string[];
   },
 ) {
+  try {
+  await requireWorker(workerId);
   const initials = (data.firstName[0] + data.lastName[0]).toUpperCase();
 
   await prisma.workerProfile.update({
@@ -210,6 +237,9 @@ export async function updateWorkerProfile(
   revalidatePath("/dashboard");
   revalidatePath("/workers");
   return { success: true };
+  } catch (err) {
+    return authFailure(err);
+  }
 }
 
 export async function updateClinicProfile(
@@ -225,6 +255,8 @@ export async function updateClinicProfile(
     description: string;
   },
 ) {
+  try {
+  await requireClinic(clinicId);
   const initials = data.name
     .split(" ")
     .map((w) => w[0])
@@ -243,6 +275,9 @@ export async function updateClinicProfile(
   revalidatePath("/dashboard");
   revalidatePath("/clinics");
   return { success: true };
+  } catch (err) {
+    return authFailure(err);
+  }
 }
 
 export async function submitReview(data: {
@@ -258,6 +293,36 @@ export async function submitReview(data: {
   jobId: string;
   isPrivate: boolean;
 }) {
+  try {
+  const session = await requireSession();
+  if (session.role === "worker") {
+    if (data.fromWorkerId !== session.profileId || data.fromRole !== "worker") {
+      return { success: false, error: "Unauthorized." };
+    }
+  } else if (session.role === "clinic") {
+    if (data.fromClinicId !== session.profileId || data.fromRole !== "clinic") {
+      return { success: false, error: "Unauthorized." };
+    }
+  } else if (!session.isAdmin) {
+    return { success: false, error: "Unauthorized." };
+  }
+
+  // Derive display name from DB profile
+  let fromName = data.fromName;
+  if (session.role === "worker" && session.profileId) {
+    const w = await prisma.workerProfile.findUnique({
+      where: { id: session.profileId },
+      select: { firstName: true, lastName: true },
+    });
+    if (w) fromName = `${w.firstName} ${w.lastName}`;
+  } else if (session.role === "clinic" && session.profileId) {
+    const c = await prisma.clinicProfile.findUnique({
+      where: { id: session.profileId },
+      select: { name: true },
+    });
+    if (c) fromName = c.name;
+  }
+
   const now = new Date();
   const dateStr = now.toLocaleDateString("en-US", {
     month: "short",
@@ -270,7 +335,7 @@ export async function submitReview(data: {
       fromWorkerId: data.fromWorkerId || null,
       fromClinicId: data.fromClinicId || null,
       fromRole: data.fromRole,
-      fromName: data.fromName,
+      fromName,
       toWorkerId: data.toWorkerId || null,
       toClinicId: data.toClinicId || null,
       toRole: data.toRole,
@@ -309,6 +374,9 @@ export async function submitReview(data: {
 
   revalidatePath("/dashboard");
   return { success: true };
+  } catch (err) {
+    return authFailure(err);
+  }
 }
 
 // ── Job Posting ─────────────────────────────────────────────
@@ -323,6 +391,8 @@ export async function createJobPosting(data: {
   rate: string;
   description: string;
 }) {
+  try {
+  await requireClinic(data.clinicId);
   const start = new Date(data.startDate);
   const end = new Date(data.endDate);
 
@@ -355,6 +425,9 @@ export async function createJobPosting(data: {
   revalidatePath("/dashboard");
   revalidatePath("/jobs");
   return { success: true };
+  } catch (err) {
+    return authFailure(err);
+  }
 }
 
 export async function updateJobPosting(
@@ -370,6 +443,16 @@ export async function updateJobPosting(
     status: "open" | "filled" | "completed" | "cancelled";
   },
 ) {
+  try {
+  const session = await requireClinic();
+  const existingJob = await prisma.jobPosting.findUnique({
+    where: { id: jobId },
+    select: { clinicId: true },
+  });
+  if (!existingJob || existingJob.clinicId !== session.profileId) {
+    return { success: false, error: "You can only update your own positions." };
+  }
+
   const start = new Date(data.startDate);
   const end = new Date(data.endDate);
 
@@ -400,6 +483,9 @@ export async function updateJobPosting(
   revalidatePath("/dashboard");
   revalidatePath("/jobs");
   return { success: true };
+  } catch (err) {
+    return authFailure(err);
+  }
 }
 
 // ── Applications ────────────────────────────────────────────
@@ -409,6 +495,8 @@ export async function applyToJob(data: {
   workerId: string;
   coverNote: string;
 }) {
+  try {
+  await requireWorker(data.workerId);
   // Check for duplicate application
   const existing = await prisma.application.findFirst({
     where: { jobId: data.jobId, workerId: data.workerId },
@@ -480,9 +568,14 @@ export async function applyToJob(data: {
   revalidatePath("/dashboard");
   revalidatePath("/jobs");
   return { success: true };
+  } catch (err) {
+    return authFailure(err);
+  }
 }
 
 export async function withdrawApplication(applicationId: string, workerId: string) {
+  try {
+  await requireWorker(workerId);
   const app = await prisma.application.findUnique({ where: { id: applicationId } });
   if (!app || app.workerId !== workerId) {
     return { success: false, error: "Application not found." };
@@ -498,6 +591,9 @@ export async function withdrawApplication(applicationId: string, workerId: strin
 
   revalidatePath("/dashboard");
   return { success: true };
+  } catch (err) {
+    return authFailure(err);
+  }
 }
 
 /**
@@ -509,6 +605,8 @@ export async function respondToApplication(data: {
   clinicId: string;
   decision: "accepted" | "rejected";
 }) {
+  try {
+  await requireClinic(data.clinicId);
   const app = await prisma.application.findUnique({
     where: { id: data.applicationId },
     include: {
@@ -588,9 +686,99 @@ export async function respondToApplication(data: {
   revalidatePath("/dashboard");
   revalidatePath("/jobs");
   return { success: true };
+  } catch (err) {
+    return authFailure(err);
+  }
+}
+
+/**
+ * Clinic marks a job filled, completed, or cancelled.
+ * Optionally declines remaining pending applicants when marking filled.
+ */
+export async function updateJobStatus(data: {
+  jobId: string;
+  clinicId: string;
+  status: "open" | "filled" | "completed" | "cancelled";
+  rejectRemainingPending?: boolean;
+}) {
+  try {
+  await requireClinic(data.clinicId);
+  const job = await prisma.jobPosting.findUnique({
+    where: { id: data.jobId },
+    select: { id: true, clinicId: true, status: true, title: true },
+  });
+
+  if (!job) {
+    return { success: false, error: "Position not found." };
+  }
+  if (job.clinicId !== data.clinicId) {
+    return { success: false, error: "You can only update your own positions." };
+  }
+
+  await prisma.jobPosting.update({
+    where: { id: data.jobId },
+    data: { status: data.status },
+  });
+
+  let rejectedCount = 0;
+  if (data.status === "filled" && data.rejectRemainingPending) {
+    const pending = await prisma.application.findMany({
+      where: { jobId: data.jobId, status: "pending" },
+      include: {
+        worker: { select: { email: true, firstName: true } },
+      },
+    });
+
+    if (pending.length > 0) {
+      await prisma.application.updateMany({
+        where: { jobId: data.jobId, status: "pending" },
+        data: { status: "rejected" },
+      });
+      rejectedCount = pending.length;
+
+      if (process.env.RESEND_API_KEY) {
+        const clinic = await prisma.clinicProfile.findUnique({
+          where: { id: data.clinicId },
+          select: { name: true },
+        });
+        const resend = new Resend(process.env.RESEND_API_KEY);
+        for (const app of pending) {
+          if (!app.worker.email) continue;
+          try {
+            await resend.emails.send({
+              from: "TempChair <noreply@notifications.tempchair.com>",
+              to: app.worker.email,
+              subject: `Update on your application for ${job.title} — TempChair`,
+              html: `
+                <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
+                  <h2 style="color: #333; margin-bottom: 4px;">Application update</h2>
+                  <p style="color: #666; margin-top: 0;">Hi ${app.worker.firstName}, <strong>${clinic?.name ?? "the clinic"}</strong> filled this position.</p>
+                  <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">
+                    <p style="margin: 0; font-weight: 600;">${job.title}</p>
+                  </div>
+                  <p style="color: #666; font-size: 14px;">Browse other open shifts nearby.</p>
+                  <a href="https://tempchair.com/jobs" style="display: inline-block; background: #1a7a6d; color: white; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 500; margin-top: 8px;">Browse Jobs</a>
+                </div>
+              `,
+            });
+          } catch (emailError) {
+            console.error("Fill-position decline email failed:", emailError);
+          }
+        }
+      }
+    }
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/jobs");
+  return { success: true, rejectedCount };
+  } catch (err) {
+    return authFailure(err);
+  }
 }
 
 export async function expireOldJobs() {
+  await requireAdmin();
   const now = new Date();
   await prisma.jobPosting.updateMany({
     where: {

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ import { MessageThread } from "./message-thread";
 import { ChangePassword } from "./change-password";
 import { EmptyState } from "./empty-state";
 import { OnboardingChecklist } from "./onboarding-checklist";
+import { MessagesInbox } from "./messages-inbox";
 import { cn } from "@/lib/utils";
 import {
   Star,
@@ -46,11 +48,20 @@ const statusConfig: Record<StatusKey, { label: string; variant: "default" | "sec
 
 export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRefresh?: () => void }) {
   const { worker, applications, reviews, reviewsGiven, credentials } = data;
+  const searchParams = useSearchParams();
   const [editing, setEditing] = useState(false);
   const [reviewingShift, setReviewingShift] = useState<string | null>(null);
   const [editingReview, setEditingReview] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
   const [reviewView, setReviewView] = useState<"received" | "given">("received");
+
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab === "messages" || tab === "applications" || tab === "shifts" || tab === "credentials") {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
+
   if (!worker) return null;
 
   const upcomingShifts = applications.filter(
@@ -68,6 +79,48 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
     Boolean(worker.location?.trim()) &&
     Boolean(worker.hourlyRate?.trim()) &&
     Boolean(worker.experience?.trim());
+
+  const messageThreads = applications
+    .filter((a) => a.status === "pending" || a.status === "accepted")
+    .map((app) => {
+      const msgs = app.messages ?? [];
+      const unread = msgs.filter(
+        (m: { senderRole: string; readAt: Date | null }) =>
+          m.senderRole === "clinic" && !m.readAt,
+      ).length;
+      const last = [...msgs].sort(
+        (a: { createdAt: Date }, b: { createdAt: Date }) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      )[0];
+      return {
+        applicationId: app.id,
+        jobTitle: app.job.title,
+        jobDates: app.job.dates,
+        otherName: app.job.clinic.name,
+        otherInitials: app.job.clinic.initials,
+        applicationStatus: app.status,
+        lastMessage: last
+          ? {
+              content: last.content,
+              senderRole: last.senderRole,
+              senderName: last.senderName,
+              createdAt: last.createdAt,
+            }
+          : null,
+        unreadCount: unread,
+        messageCount: msgs.length,
+      };
+    })
+    .sort((a, b) => {
+      if (a.unreadCount > 0 && b.unreadCount === 0) return -1;
+      if (b.unreadCount > 0 && a.unreadCount === 0) return 1;
+      const aTime = a.lastMessage ? new Date(a.lastMessage.createdAt).getTime() : 0;
+      const bTime = b.lastMessage ? new Date(b.lastMessage.createdAt).getTime() : 0;
+      return bTime - aTime;
+    });
+
+  const totalUnreadMessages = messageThreads.reduce((sum, t) => sum + t.unreadCount, 0);
+  const openApplicationId = searchParams.get("application");
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -110,10 +163,18 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
       />
 
       <Tabs value={activeTab} onValueChange={(v) => v && setActiveTab(v)}>
-        <TabsList variant="line" className="mb-6">
+        <TabsList variant="line" className="mb-6 w-full max-w-full overflow-x-auto justify-start">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="applications">
             Applications ({applications.length})
+          </TabsTrigger>
+          <TabsTrigger value="messages">
+            Messages
+            {totalUnreadMessages > 0 && (
+              <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                {totalUnreadMessages}
+              </span>
+            )}
           </TabsTrigger>
           <TabsTrigger value="shifts">Shifts</TabsTrigger>
           <TabsTrigger value="reviews">Reviews ({reviews.length + reviewsGiven.length})</TabsTrigger>
@@ -275,6 +336,20 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
               )}
             </div>
           </div>
+        </TabsContent>
+
+        {/* Messages inbox */}
+        <TabsContent value="messages">
+          <MessagesInbox
+            threads={messageThreads}
+            currentRole="worker"
+            currentName={`${worker.firstName} ${worker.lastName}`}
+            currentId={worker.id}
+            emptyActionLabel="Browse open positions"
+            emptyActionHref="/jobs"
+            initialApplicationId={openApplicationId}
+            onThreadOpened={() => onRefresh?.()}
+          />
         </TabsContent>
 
         {/* Applications Tab */}
