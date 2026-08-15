@@ -27,7 +27,7 @@ function getAdminClient() {
 }
 
 /** Resolve storage object path from DB value (path or legacy public URL). */
-export function resolveCredentialStoragePath(fileUrl: string | null | undefined): string | null {
+function resolveCredentialStoragePath(fileUrl: string | null | undefined): string | null {
   if (!fileUrl) return null;
   if (!fileUrl.includes("://")) return fileUrl;
   const marker = "/credentials/";
