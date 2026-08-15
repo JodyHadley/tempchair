@@ -23,6 +23,13 @@ import {
   NextActionsPanel,
   buildWorkerNextActions,
 } from "./next-actions";
+import { DashboardTabsScroll } from "./dashboard-tabs-scroll";
+import {
+  DashboardMobileNav,
+  MobileMoreFooterLink,
+  workerMobileMoreItems,
+  workerMobileNavItems,
+} from "./dashboard-mobile-nav";
 import { cn } from "@/lib/utils";
 import {
   Star,
@@ -191,24 +198,33 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
       />
 
       <Tabs value={activeTab} onValueChange={(v) => v && setActiveTab(v)}>
-        <TabsList variant="line" className="mb-6 w-full max-w-full overflow-x-auto justify-start">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="applications">
-            Applications ({applications.length})
-          </TabsTrigger>
-          <TabsTrigger value="messages">
-            Messages
-            {totalUnreadMessages > 0 && (
-              <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                {totalUnreadMessages}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="shifts">Shifts</TabsTrigger>
-          <TabsTrigger value="reviews">Reviews ({reviews.length + reviewsGiven.length})</TabsTrigger>
-          <TabsTrigger value="credentials">Credentials ({credentials.length})</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-        </TabsList>
+        {/* Desktop / tablet: full tab list with scroll fades. Hidden on small phones (bottom nav). */}
+        <div className="mb-6 hidden md:block">
+          <DashboardTabsScroll className="mb-0">
+            <TabsList variant="line" className="mb-0 w-max min-w-full justify-start">
+              <TabsTrigger value="overview" className="px-3">Overview</TabsTrigger>
+              <TabsTrigger value="applications" className="px-3">
+                Applications ({applications.length})
+              </TabsTrigger>
+              <TabsTrigger value="messages" className="px-3">
+                Messages
+                {totalUnreadMessages > 0 && (
+                  <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                    {totalUnreadMessages}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="shifts" className="px-3">Shifts</TabsTrigger>
+              <TabsTrigger value="reviews" className="px-3">
+                Reviews ({reviews.length + reviewsGiven.length})
+              </TabsTrigger>
+              <TabsTrigger value="credentials" className="px-3">
+                Credentials ({credentials.length})
+              </TabsTrigger>
+              <TabsTrigger value="settings" className="px-3">Settings</TabsTrigger>
+            </TabsList>
+          </DashboardTabsScroll>
+        </div>
 
         {/* Overview Tab */}
         <TabsContent value="overview">
@@ -693,6 +709,18 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
           </div>
         </TabsContent>
       </Tabs>
+
+      <DashboardMobileNav
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        items={workerMobileNavItems({ unreadMessages: totalUnreadMessages })}
+        moreItems={workerMobileMoreItems()}
+        moreTitle="More"
+        moreDescription="Shifts, credentials, reviews, and account"
+        moreFooter={
+          <MobileMoreFooterLink href="/jobs">Browse open jobs</MobileMoreFooterLink>
+        }
+      />
     </div>
   );
 }

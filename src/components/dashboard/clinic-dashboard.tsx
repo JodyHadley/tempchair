@@ -26,6 +26,12 @@ import {
   NextActionsPanel,
   buildClinicNextActions,
 } from "./next-actions";
+import { DashboardTabsScroll } from "./dashboard-tabs-scroll";
+import {
+  DashboardMobileNav,
+  clinicMobileMoreItems,
+  clinicMobileNavItems,
+} from "./dashboard-mobile-nav";
 import { toast } from "sonner";
 import {
   Star,
@@ -219,29 +225,35 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
       />
 
       <Tabs value={activeTab} onValueChange={(v) => v && setActiveTab(v)}>
-        <TabsList variant="line" className="mb-6 w-full max-w-full overflow-x-auto justify-start">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="positions">Positions ({jobs.length})</TabsTrigger>
-          <TabsTrigger value="applications">
-            Applicants ({allApplications.length})
-            {pendingApps > 0 && (
-              <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                {pendingApps}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="messages">
-            Messages
-            {totalUnreadMessages > 0 && (
-              <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                {totalUnreadMessages}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="reviews">Reviews ({reviews.length + reviewsGiven.length})</TabsTrigger>
-          <TabsTrigger value="billing">Billing</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-        </TabsList>
+        <div className="mb-6 hidden md:block">
+          <DashboardTabsScroll className="mb-0">
+            <TabsList variant="line" className="mb-0 w-max min-w-full justify-start">
+              <TabsTrigger value="overview" className="px-3">Overview</TabsTrigger>
+              <TabsTrigger value="positions" className="px-3">Positions ({jobs.length})</TabsTrigger>
+              <TabsTrigger value="applications" className="px-3">
+                Applicants ({allApplications.length})
+                {pendingApps > 0 && (
+                  <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                    {pendingApps}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="messages" className="px-3">
+                Messages
+                {totalUnreadMessages > 0 && (
+                  <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                    {totalUnreadMessages}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="reviews" className="px-3">
+                Reviews ({reviews.length + reviewsGiven.length})
+              </TabsTrigger>
+              <TabsTrigger value="billing" className="px-3">Billing</TabsTrigger>
+              <TabsTrigger value="settings" className="px-3">Settings</TabsTrigger>
+            </TabsList>
+          </DashboardTabsScroll>
+        </div>
 
         {/* Overview Tab */}
         <TabsContent value="overview">
@@ -882,6 +894,18 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
           </div>
         </TabsContent>
       </Tabs>
+
+      <DashboardMobileNav
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        items={clinicMobileNavItems({
+          pendingApps,
+          unreadMessages: totalUnreadMessages,
+        })}
+        moreItems={clinicMobileMoreItems()}
+        moreTitle="More"
+        moreDescription="Reviews, billing, and account"
+      />
     </div>
   );
 }
