@@ -13,9 +13,11 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { CheckCircle2, X, CalendarDays, Info, CreditCard } from "lucide-react";
+import { CheckCircle2, X, CalendarDays, CreditCard } from "lucide-react";
+import { toast } from "sonner";
 import { createJobPosting } from "@/lib/db/actions";
 import { createPostingCheckout } from "@/lib/stripe/actions";
+import { cn } from "@/lib/utils";
 
 export function PostPositionForm({
   clinicId,
@@ -38,8 +40,8 @@ export function PostPositionForm({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  // Calculate days remaining
   function getDaysInfo() {
     if (!startDate || !endDate) return null;
     const end = new Date(endDate);
@@ -50,47 +52,74 @@ export function PostPositionForm({
     return daysLeft;
   }
 
+  function validate(): boolean {
+    const next: Record<string, string> = {};
+    if (!title.trim() || title.trim().length < 3) {
+      next.title = "Title must be at least 3 characters.";
+    }
+    if (!startDate) next.startDate = "Start date is required.";
+    if (!endDate) next.endDate = "End date is required.";
+    if (startDate && endDate) {
+      if (new Date(endDate) <= new Date(startDate)) {
+        next.endDate = "End date must be after start date.";
+      }
+      if (new Date(endDate) < new Date(new Date().toDateString())) {
+        next.endDate = "End date must be today or later.";
+      }
+    }
+    if (!hours.trim()) next.hours = "Hours are required.";
+    if (!rate.trim()) next.rate = "Pay rate is required.";
+    else if (!/\d/.test(rate)) next.rate = "Include a number (e.g. $45–55/hr).";
+    if (!description.trim() || description.trim().length < 20) {
+      next.description = "Add at least 20 characters describing the role.";
+    }
+    setFieldErrors(next);
+    if (Object.keys(next).length > 0) {
+      setError("Please fix the highlighted fields.");
+      return false;
+    }
+    return true;
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-
-    if (new Date(endDate) <= new Date(startDate)) {
-      setError("End date must be after start date.");
-      return;
-    }
-
-    if (new Date(endDate) < new Date()) {
-      setError("End date must be in the future.");
-      return;
-    }
+    if (!validate()) return;
 
     setSaving(true);
     try {
       const result = await createJobPosting({
         clinicId,
-        title,
+        title: title.trim(),
         type: type as "Hygienist" | "Assistant" | "Dentist",
         startDate,
         endDate,
-        hours,
-        rate,
-        description,
+        hours: hours.trim(),
+        rate: rate.trim(),
+        description: description.trim(),
       });
 
       if (result.success) {
         if (!isPremium) {
-          // Redirect to Stripe checkout for payment
+          toast.message("Redirecting to payment…");
           const checkout = await createPostingCheckout(clinicId);
           if (checkout.url) {
             window.location.href = checkout.url;
             return;
           }
+          toast.error(checkout.error || "Could not start checkout.");
+        } else {
+          setSaved(true);
+          toast.success("Position posted");
+          setTimeout(onPosted, 1500);
         }
-        setSaved(true);
-        setTimeout(onPosted, 1500);
+      } else {
+        toast.error("Failed to post position");
+        setError("Failed to post position. Please try again.");
       }
     } catch {
       setError("Failed to post position. Please try again.");
+      toast.error("Failed to post position. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -129,14 +158,20 @@ export function PostPositionForm({
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="title">Position Title</Label>
+            <Label htmlFor="title">Position Title <span className="text-destructive">*</span></Label>
             <Input
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Dental Hygienist, Dental Assistant"
               required
+              minLength={3}
+              aria-invalid={!!fieldErrors.title}
+              className={cn(fieldErrors.title && "border-destructive")}
             />
+            {fieldErrors.title && (
+              <p className="text-[11px] text-destructive">{fieldErrors.title}</p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -155,7 +190,7 @@ export function PostPositionForm({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="startDate">Start Date</Label>
+              <Label htmlFor="startDate">Start Date <span className="text-destructive">*</span></Label>
               <Input
                 id="startDate"
                 type="date"
@@ -163,10 +198,15 @@ export function PostPositionForm({
                 onChange={(e) => setStartDate(e.target.value)}
                 min={new Date().toISOString().split("T")[0]}
                 required
+                aria-invalid={!!fieldErrors.startDate}
+                className={cn(fieldErrors.startDate && "border-destructive")}
               />
+              {fieldErrors.startDate && (
+                <p className="text-[11px] text-destructive">{fieldErrors.startDate}</p>
+              )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="endDate">End Date</Label>
+              <Label htmlFor="endDate">End Date <span className="text-destructive">*</span></Label>
               <Input
                 id="endDate"
                 type="date"
@@ -174,7 +214,12 @@ export function PostPositionForm({
                 onChange={(e) => setEndDate(e.target.value)}
                 min={startDate || new Date().toISOString().split("T")[0]}
                 required
+                aria-invalid={!!fieldErrors.endDate}
+                className={cn(fieldErrors.endDate && "border-destructive")}
               />
+              {fieldErrors.endDate && (
+                <p className="text-[11px] text-destructive">{fieldErrors.endDate}</p>
+              )}
             </div>
           </div>
 
@@ -187,29 +232,39 @@ export function PostPositionForm({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="hours">Hours</Label>
+              <Label htmlFor="hours">Hours <span className="text-destructive">*</span></Label>
               <Input
                 id="hours"
                 value={hours}
                 onChange={(e) => setHours(e.target.value)}
                 placeholder="e.g., 40 hrs/week, 24 hrs"
                 required
+                aria-invalid={!!fieldErrors.hours}
+                className={cn(fieldErrors.hours && "border-destructive")}
               />
+              {fieldErrors.hours && (
+                <p className="text-[11px] text-destructive">{fieldErrors.hours}</p>
+              )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="rate">Pay Rate</Label>
+              <Label htmlFor="rate">Pay Rate <span className="text-destructive">*</span></Label>
               <Input
                 id="rate"
                 value={rate}
                 onChange={(e) => setRate(e.target.value)}
                 placeholder="e.g., $45–55/hr"
                 required
+                aria-invalid={!!fieldErrors.rate}
+                className={cn(fieldErrors.rate && "border-destructive")}
               />
+              {fieldErrors.rate && (
+                <p className="text-[11px] text-destructive">{fieldErrors.rate}</p>
+              )}
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">Description <span className="text-destructive">*</span></Label>
             <Textarea
               id="description"
               value={description}
@@ -217,7 +272,15 @@ export function PostPositionForm({
               rows={4}
               placeholder="Describe the position, requirements, and what makes your clinic a great place to work..."
               required
+              minLength={20}
+              aria-invalid={!!fieldErrors.description}
+              className={cn(fieldErrors.description && "border-destructive")}
             />
+            {fieldErrors.description ? (
+              <p className="text-[11px] text-destructive">{fieldErrors.description}</p>
+            ) : (
+              <p className="text-[10px] text-muted-foreground">{description.trim().length}/20+ characters</p>
+            )}
           </div>
 
           {isPremium ? (

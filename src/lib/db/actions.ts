@@ -54,7 +54,22 @@ export async function getClinicDashboardData(clinicId: string) {
       include: {
         applications: {
           include: {
-            worker: true,
+            worker: {
+              include: {
+                credentials: {
+                  select: {
+                    id: true,
+                    type: true,
+                    name: true,
+                    verified: true,
+                    expiresAt: true,
+                    fileUrl: true,
+                  },
+                  orderBy: { createdAt: "desc" },
+                  take: 12,
+                },
+              },
+            },
             messages: { orderBy: { createdAt: "asc" } },
           },
           orderBy: { createdAt: "desc" },

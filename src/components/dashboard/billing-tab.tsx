@@ -14,6 +14,8 @@ import {
   Clock,
 } from "lucide-react";
 import { getClinicBillingData, cancelPremiumSubscription } from "@/lib/stripe/actions";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "sonner";
 
 type BillingData = Awaited<ReturnType<typeof getClinicBillingData>>;
 
@@ -31,6 +33,7 @@ export function BillingTab({
   const [billing, setBilling] = useState<BillingData>(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   useEffect(() => {
     getClinicBillingData(clinicId).then((data) => {
@@ -40,13 +43,24 @@ export function BillingTab({
   }, [clinicId]);
 
   async function handleCancelSubscription() {
-    if (!confirm("Are you sure you want to cancel your Premium subscription? You'll keep access until the end of your billing period.")) return;
     setCancelling(true);
-    await cancelPremiumSubscription(clinicId);
-    // Refresh billing data
-    const data = await getClinicBillingData(clinicId);
-    setBilling(data);
-    setCancelling(false);
+    try {
+      const result = await cancelPremiumSubscription(clinicId);
+      if ("error" in result && result.error) {
+        toast.error(result.error);
+      } else {
+        toast.success("Premium cancellation scheduled", {
+          description: "You'll keep access until the end of the billing period.",
+        });
+        setConfirmCancel(false);
+        const data = await getClinicBillingData(clinicId);
+        setBilling(data);
+      }
+    } catch {
+      toast.error("Could not cancel subscription");
+    } finally {
+      setCancelling(false);
+    }
   }
 
   if (loading) {
@@ -59,6 +73,7 @@ export function BillingTab({
   }
 
   return (
+    <>
     <div className="space-y-6">
       {/* Current Plan */}
       <Card>
@@ -89,10 +104,10 @@ export function BillingTab({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleCancelSubscription}
+                  onClick={() => setConfirmCancel(true)}
                   disabled={cancelling}
                 >
-                  {cancelling ? "Cancelling..." : "Cancel Plan"}
+                  Cancel Plan
                 </Button>
               )}
               {billing?.subscription?.cancelAtPeriodEnd && (
@@ -204,5 +219,16 @@ export function BillingTab({
         </CardContent>
       </Card>
     </div>
+    <ConfirmDialog
+      open={confirmCancel}
+      onOpenChange={(open) => !cancelling && setConfirmCancel(open)}
+      title="Cancel Premium subscription?"
+      description="You'll keep Premium access until the end of your current billing period. You can re-subscribe anytime."
+      confirmLabel="Cancel Premium"
+      variant="destructive"
+      loading={cancelling}
+      onConfirm={handleCancelSubscription}
+    />
+    </>
   );
 }

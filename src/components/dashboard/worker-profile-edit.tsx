@@ -68,19 +68,37 @@ export function WorkerProfileEdit({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError("");
+
+    if (!firstName.trim() || !lastName.trim()) {
+      setError("First and last name are required.");
+      return;
+    }
+    if (!location.trim()) {
+      setError("Location helps clinics find you.");
+      return;
+    }
+    if (bio.trim().length > 0 && bio.trim().length < 20) {
+      setError("Bio should be at least 20 characters, or leave it blank for now.");
+      return;
+    }
+    if (hourlyRate.trim() && !/\d/.test(hourlyRate)) {
+      setError("Rate should include a number (e.g. $45/hr).");
+      return;
+    }
+
+    setSaving(true);
 
     try {
       const result = await updateWorkerProfile(worker.id, {
-        firstName,
-        lastName,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         specialty: specialty as "Hygienist" | "Assistant" | "Dentist",
-        location,
-        bio,
-        experience,
-        hourlyRate,
-        availability,
+        location: location.trim(),
+        bio: bio.trim(),
+        experience: experience.trim(),
+        hourlyRate: hourlyRate.trim(),
+        availability: availability.trim(),
         certifications,
       });
 

@@ -30,6 +30,9 @@ import {
   workerMobileMoreItems,
   workerMobileNavItems,
 } from "./dashboard-mobile-nav";
+import { LifecycleStrip } from "./lifecycle-strip";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   Star,
@@ -65,6 +68,8 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
   const [editingReview, setEditingReview] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
   const [reviewView, setReviewView] = useState<"received" | "given">("received");
+  const [withdrawId, setWithdrawId] = useState<string | null>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
 
   useEffect(() => {
     const tab = searchParams.get("tab");
@@ -436,6 +441,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                             <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" />{app.job.dates}</span>
                             <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{app.job.hours}</span>
                           </div>
+                          <LifecycleStrip status={app.job.status} className="mt-2" compact />
                           <p className="mt-2 text-sm text-muted-foreground italic">&ldquo;{app.coverNote}&rdquo;</p>
                         </div>
                         <div className="flex flex-col items-end gap-2">
@@ -445,11 +451,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={async () => {
-                                const { withdrawApplication } = await import("@/lib/db/actions");
-                                await withdrawApplication(app.id, worker.id);
-                                onRefresh?.();
-                              }}
+                              onClick={() => setWithdrawId(app.id)}
                             >
                               Withdraw
                             </Button>
@@ -485,7 +487,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                   {upcomingShifts.map((a) => (
                     <Card key={a.id}>
                       <CardContent className="p-4">
-                        <div className="flex items-start justify-between">
+                        <div className="flex items-start justify-between gap-3">
                           <div>
                             <h3 className="font-semibold">{a.job.title}</h3>
                             <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
@@ -494,6 +496,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                               <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" />{a.job.dates}</span>
                               <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{a.job.hours}</span>
                             </div>
+                            <LifecycleStrip status={a.job.status} className="mt-2" compact />
                           </div>
                           <Badge variant="default">Confirmed</Badge>
                         </div>
@@ -720,6 +723,35 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
         moreFooter={
           <MobileMoreFooterLink href="/jobs">Browse open jobs</MobileMoreFooterLink>
         }
+      />
+
+      <ConfirmDialog
+        open={!!withdrawId}
+        onOpenChange={(open) => !open && !withdrawing && setWithdrawId(null)}
+        title="Withdraw application?"
+        description="The clinic will no longer see this application as pending. You can apply again later if the position is still open."
+        confirmLabel="Withdraw"
+        variant="destructive"
+        loading={withdrawing}
+        onConfirm={async () => {
+          if (!withdrawId) return;
+          setWithdrawing(true);
+          try {
+            const { withdrawApplication } = await import("@/lib/db/actions");
+            const result = await withdrawApplication(withdrawId, worker.id);
+            if (result.success) {
+              toast.success("Application withdrawn");
+              setWithdrawId(null);
+              onRefresh?.();
+            } else {
+              toast.error(result.error || "Could not withdraw");
+            }
+          } catch {
+            toast.error("Could not withdraw application");
+          } finally {
+            setWithdrawing(false);
+          }
+        }}
       />
     </div>
   );

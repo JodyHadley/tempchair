@@ -19,10 +19,8 @@ import {
   Upload,
   FileText,
   AlertTriangle,
-  CheckCircle2,
   Trash2,
   X,
-  Clock,
 } from "lucide-react";
 import {
   addCredential,
@@ -30,6 +28,7 @@ import {
   getCredentialDownloadUrl,
   uploadCredentialFile,
 } from "@/lib/db/credential-actions";
+import { ExpiryBadge, VerifiedBadge, daysUntilExpiry } from "./credential-trust";
 import { toast } from "sonner";
 
 const CREDENTIAL_TYPES = [
@@ -59,20 +58,6 @@ interface CredentialData {
   fileName: string | null;
   expiresAt: Date | null;
   verified: boolean;
-}
-
-function daysUntilExpiry(date: Date | null): number | null {
-  if (!date) return null;
-  return Math.ceil((new Date(date).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-}
-
-function ExpiryBadge({ expiresAt }: { expiresAt: Date | null }) {
-  const days = daysUntilExpiry(expiresAt);
-  if (days === null) return null;
-  if (days < 0) return <Badge variant="destructive" className="text-[10px]"><AlertTriangle className="h-2.5 w-2.5 mr-0.5" />Expired</Badge>;
-  if (days <= 30) return <Badge variant="destructive" className="text-[10px]"><Clock className="h-2.5 w-2.5 mr-0.5" />Expires in {days}d</Badge>;
-  if (days <= 90) return <Badge variant="outline" className="text-[10px] text-amber-600"><Clock className="h-2.5 w-2.5 mr-0.5" />{days}d left</Badge>;
-  return <Badge variant="outline" className="text-[10px] text-green-600"><CheckCircle2 className="h-2.5 w-2.5 mr-0.5" />Valid</Badge>;
 }
 
 export function CredentialVault({
@@ -291,11 +276,7 @@ export function CredentialVault({
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-medium">{cred.name}</p>
-                  {cred.verified && (
-                    <Badge variant="default" className="text-[10px]">
-                      <CheckCircle2 className="h-2.5 w-2.5 mr-0.5" />Verified
-                    </Badge>
-                  )}
+                  <VerifiedBadge verified={cred.verified} />
                   <ExpiryBadge expiresAt={cred.expiresAt} />
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">

@@ -32,6 +32,8 @@ import {
   clinicMobileMoreItems,
   clinicMobileNavItems,
 } from "./dashboard-mobile-nav";
+import { LifecycleStrip } from "./lifecycle-strip";
+import { CredentialTrustSummary } from "./credential-trust";
 import { toast } from "sonner";
 import {
   Star,
@@ -575,6 +577,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                             <Users className="mr-1 h-3 w-3" />{job.applications.length} applicant{job.applications.length !== 1 ? "s" : ""}
                           </Badge>
                         </div>
+                        <LifecycleStrip status={job.status} className="mt-2" compact />
                         <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" />{job.dates}</span>
                           <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{job.hours}</span>
@@ -705,8 +708,23 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                               <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-primary text-primary" />{app.worker.rating} ({app.worker.reviewCount} reviews)</span>
                               <span>{app.worker.experience} exp</span>
                             </div>
+                            <CredentialTrustSummary
+                              className="mt-2"
+                              credentials={
+                                (
+                                  app.worker as {
+                                    credentials?: {
+                                      verified: boolean;
+                                      expiresAt: Date | null;
+                                      fileUrl: string | null;
+                                    }[];
+                                  }
+                                ).credentials ?? []
+                              }
+                            />
                             <div className="mt-2 rounded-md bg-muted/50 px-3 py-2">
                               <p className="text-xs text-muted-foreground"><span className="font-medium">For:</span> {app.job.title} &middot; {app.job.dates}</p>
+                              <LifecycleStrip status={app.job.status} className="mt-1.5" compact />
                               <p className="mt-1 text-xs text-muted-foreground italic">&ldquo;{app.coverNote}&rdquo;</p>
                             </div>
                           </div>

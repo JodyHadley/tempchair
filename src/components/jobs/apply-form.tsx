@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { applyToJob } from "@/lib/db/actions";
+import { getWorkerCredentials } from "@/lib/db/credential-actions";
+import { ApplyCredentialWarning } from "@/components/dashboard/credential-trust";
+import { cn } from "@/lib/utils";
 
 interface ApplyFormProps {
   jobId: string;
@@ -48,16 +51,44 @@ export function ApplyForm({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [fieldError, setFieldError] = useState("");
+  const [credentials, setCredentials] = useState<
+    { verified: boolean; expiresAt: Date | null; fileUrl: string | null }[]
+  >([]);
+
+  useEffect(() => {
+    getWorkerCredentials(workerId)
+      .then((creds) =>
+        setCredentials(
+          (creds || []).map((c) => ({
+            verified: c.verified,
+            expiresAt: c.expiresAt,
+            fileUrl: c.fileUrl,
+          })),
+        ),
+      )
+      .catch(() => setCredentials([]));
+  }, [workerId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (coverNote.trim().length < 10) {
-      setError("Please write a short note about why you're a good fit (at least 10 characters).");
+      const msg =
+        "Please write a short note about why you're a good fit (at least 10 characters).";
+      setFieldError(msg);
+      setError(msg);
+      return;
+    }
+    if (coverNote.trim().length > 2000) {
+      const msg = "Cover note must be under 2,000 characters.";
+      setFieldError(msg);
+      setError(msg);
       return;
     }
 
     setSaving(true);
     setError("");
+    setFieldError("");
 
     try {
       const result = await applyToJob({
@@ -111,7 +142,6 @@ export function ApplyForm({
         </Button>
       </CardHeader>
       <CardContent>
-        {/* Job summary */}
         <div className="rounded-lg bg-muted p-4 mb-5">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold">{jobTitle}</h3>
@@ -139,6 +169,8 @@ export function ApplyForm({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <ApplyCredentialWarning credentials={credentials} />
+
           {error && (
             <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
@@ -146,21 +178,35 @@ export function ApplyForm({
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="coverNote">Why are you a good fit?</Label>
+            <Label htmlFor="coverNote">
+              Why are you a good fit? <span className="text-destructive">*</span>
+            </Label>
             <Textarea
               id="coverNote"
               value={coverNote}
-              onChange={(e) => setCoverNote(e.target.value)}
+              onChange={(e) => {
+                setCoverNote(e.target.value);
+                if (fieldError) setFieldError("");
+              }}
               rows={4}
+              aria-invalid={!!fieldError}
+              className={cn(fieldError && "border-destructive")}
               placeholder="Tell the clinic about your relevant experience, availability, and why you'd be great for this position..."
+              required
+              minLength={10}
+              maxLength={2000}
             />
-            <p className="text-[10px] text-muted-foreground">
-              A good note helps you stand out. Mention relevant experience and your availability.
-            </p>
+            <div className="flex justify-between text-[10px] text-muted-foreground">
+              <span>
+                {fieldError ||
+                  "A good note helps you stand out. Mention experience and availability."}
+              </span>
+              <span>{coverNote.trim().length}/2000</span>
+            </div>
           </div>
 
           <div className="flex gap-3 pt-2">
-            <Button type="button" variant="outline" className="flex-1" onClick={onClose}>
+            <Button type="button" variant="outline" className="flex-1" onClick={onClose} disabled={saving}>
               Cancel
             </Button>
             <Button type="submit" className="flex-1" disabled={saving}>
