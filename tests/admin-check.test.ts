@@ -43,9 +43,35 @@ test("unconfirmed email on the allowlist is not admin", () => {
   assert.equal(isAdminUser(user({ email: "owner@example.com", email_confirmed_at: undefined })), false);
 });
 
-test("app_metadata.isAdmin grants admin", () => {
+test("app_metadata.isAdmin grants admin when the email is confirmed", () => {
   delete process.env.ADMIN_EMAILS;
   assert.equal(isAdminUser(user({ email: "x@example.com", app_metadata: { isAdmin: true } })), true);
+});
+
+test("confirm-before-admin: app_metadata.isAdmin with an unconfirmed email is not admin", () => {
+  delete process.env.ADMIN_EMAILS;
+  assert.equal(isAdminUser(user({ email: "x@example.com", app_metadata: { isAdmin: true }, email_confirmed_at: undefined })), false);
+});
+
+test("confirm-before-admin: unknown confirmation status fails closed", () => {
+  process.env.ADMIN_EMAILS = "owner@example.com";
+  for (const bad of [null, "", "   ", "not-a-date"]) {
+    const confirmed = bad as unknown as string;
+    assert.equal(isAdminUser(user({ email: "owner@example.com", email_confirmed_at: confirmed })), false, String(bad));
+    assert.equal(
+      isAdminUser(user({ email: "x@example.com", app_metadata: { isAdmin: true }, email_confirmed_at: confirmed })),
+      false,
+      String(bad),
+    );
+  }
+});
+
+test("a pre-confirmed test admin (app_metadata.isAdmin) qualifies", () => {
+  delete process.env.ADMIN_EMAILS;
+  assert.equal(
+    isAdminUser(user({ email: "admin@tempchair.test", app_metadata: { isAdmin: true, is_test: true } })),
+    true,
+  );
 });
 
 test("empty email is not admin", () => {
