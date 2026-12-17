@@ -4,6 +4,10 @@
  *   npx tsx scripts/test-data/create.ts --dry-run     # show what would be created, no changes
  *   npx tsx scripts/test-data/create.ts              # create
  *   npx tsx scripts/test-data/create.ts --out /path/outside/repo/logins.csv
+ *   npx tsx scripts/test-data/create.ts --sql-out /path/outside/repo/rows.sql
+ *       # No direct DB connection: auth users via the admin API, app rows written as one
+ *       # BEGIN..COMMIT SQL file (no passwords) to run through a SQL API (e.g. the Supabase MCP).
+ *       # The caller must first confirm there are no is_test / @tempchair.test rows.
  *
  * - Never runs prisma/seed.ts and never deletes anything.
  * - Refuses to run if any test data already exists (is_test rows, @tempchair.test profiles or auth users).
@@ -31,6 +35,7 @@ import {
   type LoginRow,
 } from "../lib/test-data-core";
 import { hasTestFlagColumns } from "../lib/test-data-db";
+import { renderSql } from "../lib/sql-literal";
 
 dotenv.config({ path: path.resolve(__dirname, "../../.env.local"), quiet: true });
 
@@ -81,14 +86,21 @@ async function main() {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const outFile = outIdx >= 0 ? path.resolve(args[outIdx + 1]) : path.join(DEFAULT_OUT_DIR, "test-logins-" + stamp + ".csv");
 
+  const sqlIdx = args.indexOf("--sql-out");
+  const sqlOut = sqlIdx >= 0 ? path.resolve(args[sqlIdx + 1]) : null;
+  if (sqlOut && isInsideRepo(sqlOut)) {
+    console.error("Refusing to write the SQL file inside the repository.");
+    process.exit(1);
+  }
+
   if (isInsideRepo(outFile)) {
     console.error("Refusing to write logins inside the repository. Choose a path outside " + REPO_ROOT + ".");
     process.exit(1);
   }
 
   const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
-  if (!connectionString) {
-    console.error("DIRECT_URL or DATABASE_URL must be set.");
+  if (!connectionString && !sqlOut) {
+    console.error("DIRECT_URL or DATABASE_URL must be set (or use --sql-out).");
     process.exit(1);
   }
 
@@ -111,8 +123,15 @@ async function main() {
     process.exit(1);
   }
 
-  const db = new Client({ connectionString });
-  await db.connect();
+  const db = sqlOut ? null : new Client({ connectionString });
+  if (db) await db.connect();
+  const sqlLines: string[] = [];
+  const sink = {
+    async query(sql: string, params: unknown[] = []): Promise<void> {
+      if (db) await db.query(sql, params);
+      else sqlLines.push(renderSql(sql, params) + ";");
+    },
+  };
   const createdAuthIds: string[] = [];
   let loginsWritten = false;
   const { createClient } = await import("@supabase/supabase-js");
@@ -121,12 +140,12 @@ async function main() {
   });
 
   try {
-    if (!(await hasTestFlagColumns(db))) {
+    if (db && !(await hasTestFlagColumns(db))) {
       throw new Error("is_test columns are missing. Apply migration 2_test_flags first (prisma migrate deploy).");
     }
 
-    // Refuse if test data already exists.
-    const existing = await db.query<{ n: string }>(
+    // Refuse if test data already exists. In --sql-out mode the caller checks the database.
+    const existing = db ? await db.query<{ n: string }>(
       "SELECT (" +
         "(SELECT count(*) FROM worker_profiles WHERE is_test OR lower(email) LIKE $1) +" +
         "(SELECT count(*) FROM clinic_profiles WHERE is_test OR lower(email) LIKE $1) +" +
@@ -134,7 +153,7 @@ async function main() {
         "(SELECT count(*) FROM messages WHERE is_test) + (SELECT count(*) FROM reviews WHERE is_test) +" +
         "(SELECT count(*) FROM credentials WHERE is_test))::text AS n",
       ["%@" + TEST_EMAIL_DOMAIN],
-    );
+    ) : { rows: [{ n: "0" }] };
     let existingAuth = 0;
     for (let page = 1; ; page++) {
       const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
@@ -180,10 +199,10 @@ async function main() {
       authId.set(a.email, data.user.id);
     }
 
-    await db.query("BEGIN");
+    await sink.query("BEGIN");
     for (const w of WORKERS) {
       const email = testEmail(w.local);
-      await db.query(
+      await sink.query(
         'INSERT INTO worker_profiles (id, auth_user_id, email, "firstName", "lastName", initials, specialty, location, bio, experience, rating, "reviewCount", certifications, availability, "hourlyRate", is_test, "createdAt", "updatedAt") ' +
           "VALUES ($1,$2,$3,$4,$5,$6,$7::\"WorkerSpecialty\",$8,$9,$10,0,0,$11,$12,$13,true,now(),now())",
         [workerIds.get(w.local), authId.get(email), email, w.firstName, w.lastName, (w.firstName[0] + w.lastName[0]).toUpperCase(), w.specialty, w.location, w.bio, w.experience, w.certifications, w.availability, w.rate],
@@ -191,7 +210,7 @@ async function main() {
     }
     for (const c of CLINICS) {
       const email = testEmail(c.local);
-      await db.query(
+      await sink.query(
         'INSERT INTO clinic_profiles (id, auth_user_id, email, name, "contactName", initials, location, address, phone, description, claimed, "premiumTier", is_test, "createdAt", "updatedAt") ' +
           "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,true,$11,true,now(),now())",
         [clinicIds.get(c.local), authId.get(email), email, c.name, c.contactName, initialsOf(c.name), c.location, c.address, c.phone, c.description, c.premium],
@@ -216,7 +235,7 @@ async function main() {
     for (const [ci, title, type, s, e, hours, rate, status] of jobs) {
       const id = randomUUID();
       jobIds.push(id);
-      await db.query(
+      await sink.query(
         'INSERT INTO job_postings (id, "clinicId", title, type, dates, "startDate", "endDate", hours, rate, description, posted, status, is_test, "createdAt", "updatedAt") ' +
           "VALUES ($1,$2,$3,$4::\"WorkerSpecialty\",$5,$6,$7,$8,$9,$10,$11,$12::\"JobStatus\",true,now(),now())",
         [id, clinicIds.get(CLINICS[ci].local), title, type, range(s, e), day(s), day(e), hours, rate, title + " needed at " + CLINICS[ci].name.replace(" (Test)", "") + " for " + range(s, e) + ".", status === "open" ? "Recently posted" : "Posted earlier", status],
@@ -242,7 +261,7 @@ async function main() {
     for (const [ji, wi, status, note] of apps) {
       const id = randomUUID();
       appIds.push(id);
-      await db.query(
+      await sink.query(
         'INSERT INTO applications (id, "jobId", "workerId", "appliedDate", status, "coverNote", is_test, "createdAt", "updatedAt") ' +
           "VALUES ($1,$2,$3,$4,$5::\"ApplicationStatus\",$6,true,now(),now())",
         [id, jobIds[ji], workerIds.get(WORKERS[wi].local), fmt(day(-3)), status, note],
@@ -261,7 +280,7 @@ async function main() {
     for (const [ai, role, content] of msgs) {
       const [ji, wi] = apps[ai];
       const senderName = role === "worker" ? WORKERS[wi].firstName + " " + WORKERS[wi].lastName : CLINICS[jobs[ji][0]].name.replace(" (Test)", "");
-      await db.query(
+      await sink.query(
         'INSERT INTO messages (id, "applicationId", "senderRole", "senderName", content, is_test, "createdAt") VALUES ($1,$2,$3::"UserRole",$4,$5,true,now())',
         [randomUUID(), appIds[ai], role, senderName, content],
       );
@@ -279,7 +298,7 @@ async function main() {
       const wName = WORKERS[wi].firstName + " " + WORKERS[wi].lastName;
       const cName = CLINICS[ci].name.replace(" (Test)", "");
       const fromClinic = dir === "c2w";
-      await db.query(
+      await sink.query(
         'INSERT INTO reviews (id, "fromWorkerId", "fromClinicId", "fromRole", "fromName", "toWorkerId", "toClinicId", "toRole", rating, comment, date, "isPrivate", "jobId", is_test, "createdAt") ' +
           "VALUES ($1,$2,$3,$4::\"UserRole\",$5,$6,$7,$8::\"UserRole\",$9,$10,$11,$12,$13,true,now())",
         [
@@ -305,34 +324,41 @@ async function main() {
       [4, "CDA_CERTIFICATION", "CDA Certification", true],
     ];
     for (const [wi, type, name, verified] of creds) {
-      await db.query(
+      await sink.query(
         'INSERT INTO credentials (id, "workerId", type, name, verified, is_test, "createdAt", "updatedAt") VALUES ($1,$2,$3::"CredentialType",$4,$5,true,now(),now())',
         [randomUUID(), workerIds.get(WORKERS[wi].local), type, name, verified],
       );
     }
 
-    await db.query("COMMIT");
 
     // Ratings from public reviews
-    await db.query(
+    await sink.query(
       'UPDATE worker_profiles w SET rating = s.avg, "reviewCount" = s.n FROM (SELECT "toWorkerId" AS id, avg(rating)::float AS avg, count(*)::int AS n FROM reviews WHERE "toWorkerId" IS NOT NULL AND NOT "isPrivate" GROUP BY "toWorkerId") s WHERE w.id = s.id AND w.is_test',
     );
-    await db.query(
+    await sink.query(
       'UPDATE clinic_profiles c SET rating = s.avg, "reviewCount" = s.n FROM (SELECT "toClinicId" AS id, avg(rating)::float AS avg, count(*)::int AS n FROM reviews WHERE "toClinicId" IS NOT NULL AND NOT "isPrivate" GROUP BY "toClinicId") s WHERE c.id = s.id AND c.is_test',
     );
+    await sink.query("COMMIT");
+
+    if (sqlOut) {
+      fs.mkdirSync(path.dirname(sqlOut), { recursive: true, mode: 0o700 });
+      fs.writeFileSync(sqlOut, sqlLines.join("\n") + "\n", { mode: 0o600, flag: "wx" });
+      fs.chmodSync(sqlOut, 0o600);
+    }
 
     console.log("Test data created:");
     console.log("  auth users: " + createdAuthIds.length + " (" + WORKERS.length + " workers, " + CLINICS.length + " clinics, 1 admin)");
     console.log("  jobs: " + jobs.length + ", applications: " + apps.length + ", messages: " + msgs.length + ", reviews: " + reviews.length + ", credentials: " + creds.length);
     console.log("Logins file (mode 600): " + outFile);
+    if (sqlOut) console.log("App-row SQL (mode 600, run it to finish): " + sqlOut);
   } catch (err) {
-    await db.query("ROLLBACK").catch(() => {});
+    if (db) await db.query("ROLLBACK").catch(() => {});
     for (const id of createdAuthIds) await supabase.auth.admin.deleteUser(id).catch(() => {});
     if (loginsWritten) fs.rmSync(outFile, { force: true });
     console.error("Test data creation failed; created auth users were removed.", err instanceof Error ? err.message : err);
     process.exitCode = 1;
   } finally {
-    await db.end();
+    if (db) await db.end();
   }
 }
 

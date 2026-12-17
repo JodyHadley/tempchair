@@ -1,8 +1,10 @@
 # Runbook: test data (create, hand over, remove at go-live)
 
 Status: migration 2_test_flags is applied to production and the demo accounts are purged (Dec 16, 2026).
-**Test data has not been created yet**: it needs the Supabase service-role key. The box cannot open raw
-Postgres connections, so production SQL runs through the Supabase MCP instead of DIRECT_URL.
+**Test data was created on production Dec 16, 2026 (about 9:25 PM MT)**: 10 auth users (5 workers, 4 clinics,
+1 admin), 11 jobs, 12 applications, 6 messages, 5 reviews, 5 credentials. The box cannot open raw Postgres
+connections, so it used --sql-out: auth users via the admin API, app rows as one BEGIN..COMMIT SQL file run
+through the Supabase MCP. The logins CSV is on the Backend box (mode 600) and is not in git.
 
 ## Decisions (Jody, Dec 16, 2026)
 
@@ -67,7 +69,8 @@ npx tsx scripts/purge-demo-accounts.ts
 npx tsx scripts/purge-demo-accounts.ts --apply --confirm PURGE-DEMO-ACCOUNTS --backup-file <dump>
 ```
 
-4. **Create test data.** Optional preview, then create:
+4. **Create test data.** Optional preview, then create (or, without a direct DB connection, use
+   `--sql-out <file outside repo>` and run that file through a SQL API after checking no test rows exist):
 
 ```bash
 npx tsx scripts/test-data/create.ts --dry-run
