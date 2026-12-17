@@ -4,6 +4,7 @@ import { prisma } from "./prisma";
 import { revalidatePath } from "next/cache";
 import { Resend } from "resend";
 import { pickFields, WORKER_EDITABLE_FIELDS, CLINIC_EDITABLE_FIELDS } from "@/lib/profile-fields";
+import { normalizeWebsiteUrl } from "@/lib/safe-url";
 import {
   AuthError,
   authFailure,
@@ -282,6 +283,13 @@ export async function updateClinicProfile(
     .toUpperCase();
 
   const safe = pickFields(data, CLINIC_EDITABLE_FIELDS);
+  if ("website" in safe) {
+    const website = normalizeWebsiteUrl(safe.website);
+    if (website === undefined) {
+      return { success: false, error: "Website must be a valid http:// or https:// URL." };
+    }
+    safe.website = website;
+  }
   await prisma.clinicProfile.update({
     where: { id: clinicId },
     data: {

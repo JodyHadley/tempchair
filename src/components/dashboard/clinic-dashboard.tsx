@@ -35,6 +35,7 @@ import {
 import { LifecycleStrip } from "./lifecycle-strip";
 import { CredentialTrustSummary } from "./credential-trust";
 import { toast } from "sonner";
+import { safeExternalHref } from "@/lib/safe-url";
 import {
   Star,
   MapPin,
@@ -341,17 +342,17 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                     <p className="text-sm">{clinic.address}</p>
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mt-3">Phone</p>
                     <p className="text-sm flex items-center gap-1"><Phone className="h-3.5 w-3.5" />{clinic.phone}</p>
-                    {clinic.website ? (
+                    {safeExternalHref(clinic.website) ? (
                       <>
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mt-3">Website</p>
                         <a
-                          href={clinic.website}
+                          href={safeExternalHref(clinic.website) ?? undefined}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-sm flex items-center gap-1 text-primary hover:underline break-all"
                         >
                           <Globe className="h-3.5 w-3.5 shrink-0" />
-                          {clinic.website.replace(/^https?:\/\//, "")}
+                          {clinic.website?.replace(/^https?:\/\//, "")}
                         </a>
                       </>
                     ) : null}
