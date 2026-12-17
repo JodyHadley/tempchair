@@ -2,35 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe/stripe";
 import { prisma } from "@/lib/db/prisma";
 import type Stripe from "stripe";
+import { verifyStripeWebhook } from "@/lib/stripe/verify-webhook";
 
 export async function POST(request: NextRequest) {
   const body = await request.text();
   const signature = request.headers.get("stripe-signature");
 
-  if (!signature || !process.env.STRIPE_WEBHOOK_SECRET) {
-    // In development without webhook secret, parse the event directly
-    // In production, you MUST set STRIPE_WEBHOOK_SECRET
-    if (process.env.NODE_ENV === "production" && !process.env.STRIPE_WEBHOOK_SECRET) {
-      return NextResponse.json({ error: "Webhook secret not configured" }, { status: 500 });
-    }
+  const verified = verifyStripeWebhook(
+    body,
+    signature,
+    process.env.STRIPE_WEBHOOK_SECRET,
+    (payload, sig, secret) => stripe.webhooks.constructEvent(payload, sig, secret),
+  );
+  if (!verified.ok) {
+    console.error("Webhook rejected:", verified.error);
+    return NextResponse.json({ error: verified.error }, { status: verified.status });
   }
-
-  let event: Stripe.Event;
-
-  try {
-    if (process.env.STRIPE_WEBHOOK_SECRET && signature) {
-      event = stripe.webhooks.constructEvent(
-        body,
-        signature,
-        process.env.STRIPE_WEBHOOK_SECRET,
-      );
-    } else {
-      event = JSON.parse(body) as Stripe.Event;
-    }
-  } catch (err) {
-    console.error("Webhook signature verification failed:", err);
-    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
-  }
+  const event: Stripe.Event = verified.event;
 
   try {
     switch (event.type) {
