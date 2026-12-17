@@ -1,214 +1,173 @@
 /**
- * Targeted purge of the 6 demo accounts listed in docs/TEST-ACCOUNTS.md.
+ * Purge demo accounts, or (at go-live) all test data.
  *
- *   npx tsx scripts/purge-demo-accounts.ts            # dry run (default): prints what would be deleted
- *   npx tsx scripts/purge-demo-accounts.ts --execute --confirm PURGE-DEMO-ACCOUNTS --backup-file <dump>
+ *   # Demo accounts (the 6 from docs/TEST-ACCOUNTS.md). Dry run by default.
+ *   npx tsx scripts/purge-demo-accounts.ts
+ *   npx tsx scripts/purge-demo-accounts.ts --apply --confirm PURGE-DEMO-ACCOUNTS --backup-file <dump>
  *
- * - Matches ONLY the six exact demo emails (case-insensitive). No wildcards.
- * - Deletes dependent rows in foreign-key-safe order inside one transaction.
- * - Deletes the matching Supabase Auth users through the admin API afterwards.
- * - Never runs prisma/seed.ts.
- * - Refuses to --execute without a backup file (see docs/runbooks/demo-accounts.md).
+ *   # All test data created by scripts/test-data/create.ts (is_test rows + @tempchair.test). Dry run by default.
+ *   npx tsx scripts/purge-demo-accounts.ts --test-data
+ *   npx tsx scripts/purge-demo-accounts.ts --test-data --apply --confirm PURGE-TEST-DATA --backup-file <dump>
+ *
+ * - Demo mode matches the six exact demo emails (profile email or linked auth user's email,
+ *   case-insensitive) and their seed profile IDs. No wildcards.
+ * - Test-data mode matches every row with is_test = true and every user on the reserved
+ *   test domain, plus everything tied to them.
+ * - Dependents are deleted in foreign-key-safe order inside one transaction.
+ * - Matching Supabase Auth users are deleted afterwards: inside the same transaction when the
+ *   connection can write auth.users, otherwise through the admin API right after commit.
+ * - --execute is accepted as an alias of --apply.
+ * - Never runs prisma/seed.ts. Refuses to apply without a backup file.
  *
  * Required env: DIRECT_URL or DATABASE_URL.
- * For --execute also: NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+ * If auth.users is not writable through that connection: NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
  */
 import { Client } from "pg";
 import dotenv from "dotenv";
 import path from "node:path";
+import { planPurge, TEST_EMAIL_DOMAIN, type PurgeMode, type PurgePlan } from "./lib/test-data-core";
+import { credentialStoragePath, deletePlanned, hasTestFlagColumns, loadSnapshot } from "./lib/test-data-db";
 
 dotenv.config({ path: path.resolve(__dirname, "../.env.local"), quiet: true });
 
-export const DEMO_EMAILS = [
-  "sarah@test.com",
-  "michael@test.com",
-  "emily@test.com",
-  "boise@test.com",
-  "eagle@test.com",
-  "meridian@test.com",
-] as const;
-
-const CONFIRM_PHRASE = "PURGE-DEMO-ACCOUNTS";
-
-type Row = Record<string, unknown>;
-
-async function ids(db: Client, sql: string, params: unknown[]): Promise<string[]> {
-  const res = await db.query<{ id: string }>(sql, params);
-  return res.rows.map((r) => r.id);
+function argValue(args: string[], name: string): string | undefined {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
 }
 
-async function listAuthUsersByEmail(emails: string[]) {
+async function adminClient() {
   const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
-  const wanted = new Set(emails);
-  const found: { id: string; email: string }[] = [];
-  for (let page = 1; ; page++) {
-    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error) throw error;
-    for (const u of data.users) {
-      const email = (u.email ?? "").trim().toLowerCase();
-      if (wanted.has(email)) found.push({ id: u.id, email });
-    }
-    if (data.users.length < 1000) break;
-  }
-  return { supabase, found };
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 async function main() {
   const args = process.argv.slice(2);
-  const execute = args.includes("--execute");
-  const confirmIdx = args.indexOf("--confirm");
-  const confirm = confirmIdx >= 0 ? args[confirmIdx + 1] : undefined;
-  const backupIdx = args.indexOf("--backup-file");
-  const backupFile = backupIdx >= 0 ? args[backupIdx + 1] : undefined;
+  const mode: PurgeMode = args.includes("--test-data") ? "test-data" : "demo";
+  const apply = args.includes("--apply") || args.includes("--execute");
+  const confirmPhrase = mode === "demo" ? "PURGE-DEMO-ACCOUNTS" : "PURGE-TEST-DATA";
+  const confirm = argValue(args, "--confirm");
+  const backupFile = argValue(args, "--backup-file");
 
   const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
   if (!connectionString) {
     console.error("DIRECT_URL or DATABASE_URL must be set.");
     process.exit(1);
   }
-  if (execute && confirm !== CONFIRM_PHRASE) {
-    console.error(`--execute requires --confirm ${CONFIRM_PHRASE}`);
+  if (apply && confirm !== confirmPhrase) {
+    console.error("--apply requires --confirm " + confirmPhrase);
     process.exit(1);
   }
-  if (execute && !backupFile) {
-    console.error("--execute requires --backup-file <path to verified pg_dump taken just before>.");
+  if (apply && !backupFile) {
+    console.error("--apply requires --backup-file <path to verified pg_dump taken just before>.");
     process.exit(1);
   }
-  if (execute && backupFile) {
+  if (apply && backupFile) {
     const fs = await import("node:fs");
     if (!fs.existsSync(backupFile)) {
-      console.error(`Backup file not found: ${backupFile}`);
+      console.error("Backup file not found: " + backupFile);
       process.exit(1);
     }
   }
 
-  const emails = DEMO_EMAILS.map((e) => e.toLowerCase());
   const db = new Client({ connectionString });
   await db.connect();
-
-  console.log(execute ? "MODE: EXECUTE" : "MODE: DRY RUN (no changes)");
-  console.log(`Target emails: ${emails.join(", ")}`);
+  console.log(apply ? "MODE: APPLY" : "MODE: DRY RUN (no changes)");
+  console.log(mode === "demo" ? "TARGET: the 6 demo accounts" : "TARGET: all test data (is_test = true, @" + TEST_EMAIL_DOMAIN + ")");
 
   try {
+    const withFlags = await hasTestFlagColumns(db);
+    if (mode === "test-data" && !withFlags) {
+      throw new Error("is_test columns are missing. Apply migration 2_test_flags first (prisma migrate deploy).");
+    }
     await db.query("BEGIN");
+    const { snap, authReadable } = await loadSnapshot(db, withFlags);
+    await db.query("ROLLBACK");
 
-    const workers = await db.query<Row>(
-      `SELECT id, email FROM worker_profiles WHERE lower(email) = ANY($1::text[])`,
-      [emails],
-    );
-    const clinics = await db.query<Row>(
-      `SELECT id, email, name FROM clinic_profiles WHERE lower(email) = ANY($1::text[])`,
-      [emails],
-    );
-    const workerIds = workers.rows.map((r) => r.id as string);
-    const clinicIds = clinics.rows.map((r) => r.id as string);
-
-    console.log(`Demo worker profiles: ${workerIds.length}`, workers.rows.map((r) => r.email));
-    console.log(`Demo clinic profiles: ${clinicIds.length}`, clinics.rows.map((r) => r.email));
-
-    // Jobs posted by demo clinics.
-    const jobIds = await ids(
-      db,
-      `SELECT id FROM job_postings WHERE "clinicId" = ANY($1::text[])`,
-      [clinicIds],
-    );
-    // Applications by demo workers, or on demo clinic jobs (may include real workers who applied to demo jobs).
-    const applicationIds = await ids(
-      db,
-      `SELECT id FROM applications WHERE "workerId" = ANY($1::text[]) OR "jobId" = ANY($2::text[])`,
-      [workerIds, jobIds],
-    );
-    const realApplicantsOnDemoJobs = await db.query<{ n: string }>(
-      `SELECT count(*)::text AS n FROM applications
-         WHERE "jobId" = ANY($1::text[]) AND NOT ("workerId" = ANY($2::text[]))`,
-      [jobIds, workerIds],
-    );
-    const demoAppsOnRealJobs = await db.query<{ n: string }>(
-      `SELECT count(*)::text AS n FROM applications
-         WHERE "workerId" = ANY($1::text[]) AND NOT ("jobId" = ANY($2::text[]))`,
-      [workerIds, jobIds],
-    );
-
-    const messageCount = await db.query<{ n: string }>(
-      `SELECT count(*)::text AS n FROM messages WHERE "applicationId" = ANY($1::text[])`,
-      [applicationIds],
-    );
-    // Reviews attached to demo jobs, or written by / about demo profiles.
-    const reviewIds = await ids(
-      db,
-      `SELECT id FROM reviews
-         WHERE "jobId" = ANY($1::text[])
-            OR "fromWorkerId" = ANY($2::text[]) OR "toWorkerId" = ANY($2::text[])
-            OR "fromClinicId" = ANY($3::text[]) OR "toClinicId" = ANY($3::text[])`,
-      [jobIds, workerIds, clinicIds],
-    );
-    const credentialCount = await db.query<{ n: string }>(
-      `SELECT count(*)::text AS n FROM credentials WHERE "workerId" = ANY($1::text[])`,
-      [workerIds],
-    );
-
-    console.log("Rows that would be deleted:");
-    console.log(`  messages:        ${messageCount.rows[0].n}`);
-    console.log(`  reviews:         ${reviewIds.length}`);
-    console.log(`  applications:    ${applicationIds.length}`);
-    console.log(`    of which real workers' applications to demo clinic jobs: ${realApplicantsOnDemoJobs.rows[0].n}`);
-    console.log(`    of which demo workers' applications to real clinic jobs: ${demoAppsOnRealJobs.rows[0].n}`);
-    console.log(`  credentials:     ${credentialCount.rows[0].n}`);
-    console.log(`  job_postings:    ${jobIds.length}`);
-    console.log(`  worker_profiles: ${workerIds.length}`);
-    console.log(`  clinic_profiles: ${clinicIds.length}`);
-
-    const haveSupabase =
-      !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
-    let authUsers: { id: string; email: string }[] = [];
-    let supabaseAdmin: Awaited<ReturnType<typeof listAuthUsersByEmail>>["supabase"] | null = null;
-    if (haveSupabase) {
-      const r = await listAuthUsersByEmail(emails);
-      supabaseAdmin = r.supabase;
-      authUsers = r.found;
-      console.log(`  Supabase auth users: ${authUsers.length}`, authUsers.map((u) => u.email));
-    } else {
-      console.log("  Supabase auth users: not checked (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY unset)");
+    const haveAdmin = !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!authReadable) {
+      if (!haveAdmin && apply) {
+        throw new Error("Cannot read auth.users through this connection and no Supabase admin credentials are set.");
+      }
+      if (!haveAdmin) {
+        console.log("  Note: auth users not checked (auth.users not readable and NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY unset).");
+      } else {
+      const supabase = await adminClient();
+      for (let page = 1; ; page++) {
+        const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+        if (error) throw error;
+        for (const u of data.users) snap.authUsers.push({ id: u.id, email: u.email ?? "" });
+        if (data.users.length < 1000) break;
+      }
+      }
     }
 
-    if (!execute) {
-      await db.query("ROLLBACK");
+    const plan: PurgePlan = planPurge(mode, snap);
+    const emailOf = (ids: string[], rows: { id: string; email: string }[]) =>
+      rows.filter((r) => ids.includes(r.id)).map((r) => r.email || "(no email)");
+
+    console.log("Rows that would be deleted:");
+    console.log("  messages:        " + plan.messageIds.length);
+    console.log("  reviews:         " + plan.reviewIds.length);
+    console.log("  applications:    " + plan.applicationIds.length);
+    console.log("    of which by profiles outside the purge set, on jobs being deleted: " + plan.notes.outsideApplicationsOnDeletedJobs);
+    console.log("  reviews involving profiles outside the purge set: " + plan.notes.outsideReviewsDeleted);
+    console.log("  credentials:     " + plan.credentialIds.length + " (storage files: " + plan.credentialFiles.length + ")");
+    console.log("  job_postings:    " + plan.jobIds.length);
+    console.log("  worker_profiles: " + plan.workerIds.length, emailOf(plan.workerIds, snap.workers));
+    console.log("  clinic_profiles: " + plan.clinicIds.length, emailOf(plan.clinicIds, snap.clinics));
+    console.log("  Supabase auth users: " + plan.authUsers.length, plan.authUsers.map((u) => u.email));
+
+    if (!apply) {
       console.log("Dry run complete. Nothing was changed.");
       return;
     }
-    if (!supabaseAdmin) {
-      throw new Error("Refusing to execute: Supabase admin credentials are required to delete auth users.");
+
+    // Can this connection delete auth users directly (same transaction)?
+    let authWritable = false;
+    if (authReadable) {
+      const p = await db.query<{ ok: boolean }>("SELECT has_table_privilege('auth.users', 'DELETE') AS ok");
+      authWritable = p.rows[0]?.ok === true;
+    }
+    if (!authWritable && !haveAdmin && plan.authUsers.length > 0) {
+      throw new Error("Refusing to apply: auth users cannot be deleted (auth.users not writable and no Supabase admin credentials).");
     }
 
-    // FK-safe order (all FKs are RESTRICT except reviews -> profiles, which are SET NULL).
-    const del = async (label: string, sql: string, params: unknown[]) => {
-      const res = await db.query(sql, params);
-      console.log(`  deleted ${label}: ${res.rowCount}`);
-    };
-    await del("messages", `DELETE FROM messages WHERE "applicationId" = ANY($1::text[])`, [applicationIds]);
-    await del("reviews", `DELETE FROM reviews WHERE id = ANY($1::text[])`, [reviewIds]);
-    await del("applications", `DELETE FROM applications WHERE id = ANY($1::text[])`, [applicationIds]);
-    await del("credentials", `DELETE FROM credentials WHERE "workerId" = ANY($1::text[])`, [workerIds]);
-    await del("job_postings", `DELETE FROM job_postings WHERE id = ANY($1::text[])`, [jobIds]);
-    await del("worker_profiles", `DELETE FROM worker_profiles WHERE id = ANY($1::text[])`, [workerIds]);
-    await del("clinic_profiles", `DELETE FROM clinic_profiles WHERE id = ANY($1::text[])`, [clinicIds]);
+    await db.query("BEGIN");
+    // Re-plan inside the transaction so the delete matches the current state.
+    const fresh = await loadSnapshot(db, withFlags);
+    if (!authReadable) fresh.snap.authUsers = snap.authUsers;
+    const live = planPurge(mode, fresh.snap);
+    await deletePlanned(db, live);
+    const authIds = live.authUsers.map((u) => u.id);
+    if (authWritable && authIds.length > 0) {
+      const res = await db.query("DELETE FROM auth.users WHERE id::text = ANY($1::text[])", [authIds]);
+      console.log("  deleted Supabase auth users (same transaction): " + res.rowCount);
+    }
     await db.query("COMMIT");
     console.log("Database changes committed.");
 
-    // Auth users last: if this fails, rerun; the DB part is idempotent.
-    for (const u of authUsers) {
-      const { error } = await supabaseAdmin.auth.admin.deleteUser(u.id);
-      console.log(error ? `  FAILED to delete auth user ${u.email}: ${error.message}` : `  deleted auth user ${u.email}`);
+    if (!authWritable && authIds.length > 0) {
+      const supabase = await adminClient();
+      for (const u of live.authUsers) {
+        const { error } = await supabase.auth.admin.deleteUser(u.id);
+        console.log(error ? "  FAILED to delete auth user " + u.email + ": " + error.message : "  deleted auth user " + u.email);
+      }
     }
-    console.log("Purge complete. Re-run without --execute to confirm zero matches.");
+
+    const files = live.credentialFiles.map(credentialStoragePath).filter((f): f is string => !!f);
+    if (files.length > 0 && haveAdmin) {
+      const supabase = await adminClient();
+      const { error } = await supabase.storage.from("credentials").remove(files);
+      console.log(error ? "  FAILED to remove credential files: " + error.message : "  removed credential storage files: " + files.length);
+    } else if (files.length > 0) {
+      console.log("  credential storage files not removed (no Supabase admin credentials): " + files.length);
+    }
+    console.log("Purge complete. Re-run without --apply to confirm zero matches.");
   } catch (err) {
     await db.query("ROLLBACK").catch(() => {});
-    console.error("Purge failed; database transaction rolled back.", err);
+    console.error("Purge failed; any open database transaction was rolled back.", err instanceof Error ? err.message : err);
     process.exitCode = 1;
   } finally {
     await db.end();
