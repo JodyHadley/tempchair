@@ -2,6 +2,7 @@ import "server-only";
 
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { isAdminUser } from "@/lib/auth/admin";
 
 export class AuthError extends Error {
   constructor(message = "Unauthorized") {
@@ -21,25 +22,7 @@ export type SessionUser = {
   name: string | null;
 };
 
-function parseAdminAllowlist(): string[] {
-  return (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-/** Admin if email is on ADMIN_EMAILS allowlist, else fall back to metadata flags. */
-export function isAdminUser(user: User): boolean {
-  const email = (user.email ?? "").toLowerCase();
-  const allowlist = parseAdminAllowlist();
-  if (allowlist.length > 0) {
-    return allowlist.includes(email);
-  }
-  return (
-    user.app_metadata?.isAdmin === true ||
-    user.user_metadata?.isAdmin === true
-  );
-}
+export { isAdminUser };
 
 export function toSessionUser(user: User): SessionUser {
   const isAdmin = isAdminUser(user);

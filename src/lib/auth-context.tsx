@@ -29,8 +29,11 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function toAuthUser(supaUser: User): AuthUser | null {
   const meta = supaUser.user_metadata;
-  // Admin users don't need a profileId
-  if (meta?.isAdmin) {
+  // Admin users don't need a profileId.
+  // UI hint only: app_metadata is server-controlled. user_metadata is user-editable and is
+  // not trusted. Admins granted only via ADMIN_EMAILS are routed to /admin by the server
+  // (dashboard layout). Real authorization always happens server-side in requireAdmin().
+  if (supaUser.app_metadata?.isAdmin === true) {
     return {
       id: supaUser.id,
       role: "admin",
