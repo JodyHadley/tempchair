@@ -3,6 +3,7 @@
 import { prisma } from "./prisma";
 import { revalidatePath } from "next/cache";
 import { Resend } from "resend";
+import { pickFields, WORKER_EDITABLE_FIELDS, CLINIC_EDITABLE_FIELDS } from "@/lib/profile-fields";
 import {
   AuthError,
   authFailure,
@@ -241,10 +242,11 @@ export async function updateWorkerProfile(
   await requireWorker(workerId);
   const initials = (data.firstName[0] + data.lastName[0]).toUpperCase();
 
+  const safe = pickFields(data, WORKER_EDITABLE_FIELDS);
   await prisma.workerProfile.update({
     where: { id: workerId },
     data: {
-      ...data,
+      ...(safe as Pick<typeof data, (typeof WORKER_EDITABLE_FIELDS)[number]>),
       initials,
     },
   });
@@ -279,10 +281,11 @@ export async function updateClinicProfile(
     .slice(0, 2)
     .toUpperCase();
 
+  const safe = pickFields(data, CLINIC_EDITABLE_FIELDS);
   await prisma.clinicProfile.update({
     where: { id: clinicId },
     data: {
-      ...data,
+      ...(safe as Pick<typeof data, (typeof CLINIC_EDITABLE_FIELDS)[number]>),
       initials,
     },
   });
