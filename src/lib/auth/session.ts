@@ -1,7 +1,9 @@
 import "server-only";
 
-import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { isAdminUser } from "@/lib/auth/admin";
+import { toSessionUser } from "@/lib/auth/resolve-session";
+import { prisma } from "@/lib/db/prisma";
 
 export class AuthError extends Error {
   constructor(message = "Unauthorized") {
@@ -21,53 +23,22 @@ export type SessionUser = {
   name: string | null;
 };
 
-function parseAdminAllowlist(): string[] {
-  return (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-}
+export { isAdminUser };
+export { toSessionUser, type ProfileLookup } from "@/lib/auth/resolve-session";
+import type { ProfileLookup } from "@/lib/auth/resolve-session";
 
-/** Admin if email is on ADMIN_EMAILS allowlist, else fall back to metadata flags. */
-export function isAdminUser(user: User): boolean {
-  const email = (user.email ?? "").toLowerCase();
-  const allowlist = parseAdminAllowlist();
-  if (allowlist.length > 0) {
-    return allowlist.includes(email);
-  }
-  return (
-    user.app_metadata?.isAdmin === true ||
-    user.user_metadata?.isAdmin === true
-  );
-}
-
-export function toSessionUser(user: User): SessionUser {
-  const isAdmin = isAdminUser(user);
-  const meta = user.user_metadata ?? {};
-
-  if (isAdmin) {
-    return {
-      authUserId: user.id,
-      email: user.email ?? "",
-      role: "admin",
-      profileId: typeof meta.profileId === "string" ? meta.profileId : null,
-      isAdmin: true,
-      name: typeof meta.name === "string" ? meta.name : user.email ?? null,
-    };
-  }
-
-  const role =
-    meta.role === "worker" || meta.role === "clinic" ? meta.role : null;
-  const profileId = typeof meta.profileId === "string" ? meta.profileId : null;
-
-  return {
-    authUserId: user.id,
-    email: user.email ?? "",
-    role,
-    profileId,
-    isAdmin: false,
-    name: typeof meta.name === "string" ? meta.name : null,
-  };
+export async function lookupProfiles(authUserId: string): Promise<ProfileLookup> {
+  const [worker, clinic] = await Promise.all([
+    prisma.workerProfile.findUnique({
+      where: { authUserId },
+      select: { id: true, firstName: true, lastName: true },
+    }),
+    prisma.clinicProfile.findUnique({
+      where: { authUserId },
+      select: { id: true, name: true },
+    }),
+  ]);
+  return { worker, clinic };
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
@@ -76,7 +47,10 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  return toSessionUser(user);
+  if (isAdminUser(user)) {
+    return toSessionUser(user, { worker: null, clinic: null });
+  }
+  return toSessionUser(user, await lookupProfiles(user.id));
 }
 
 export async function requireSession(): Promise<SessionUser> {

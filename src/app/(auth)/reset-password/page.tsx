@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { updatePassword } from "@/lib/auth/password-actions";
+import { PASSWORD_PWNED_MESSAGE } from "@/lib/auth/pwned-messages";
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
@@ -48,13 +50,16 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { error: updateError } = await supabase.auth.updateUser({
-        password,
-      });
+      const result = await updatePassword({ password });
 
-      if (updateError) {
-        setError(updateError.message);
+      if (!result.ok) {
+        setError(
+          result.code === "password_pwned"
+            ? PASSWORD_PWNED_MESSAGE
+            : result.code === "rate_limited"
+              ? "Too many attempts. Please try again later."
+              : result.fieldErrors?.password || "Something went wrong. Please try again.",
+        );
       } else {
         setSuccess(true);
         setTimeout(() => router.push("/dashboard"), 2000);

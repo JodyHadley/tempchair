@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, Lock } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { updatePassword } from "@/lib/auth/password-actions";
+import { PASSWORD_PWNED_MESSAGE } from "@/lib/auth/pwned-messages";
 
 export function ChangePassword() {
   const [newPassword, setNewPassword] = useState("");
@@ -30,13 +31,16 @@ export function ChangePassword() {
 
     setSaving(true);
     try {
-      const supabase = createClient();
-      const { error: updateError } = await supabase.auth.updateUser({
-        password: newPassword,
-      });
+      const result = await updatePassword({ password: newPassword });
 
-      if (updateError) {
-        setError(updateError.message);
+      if (!result.ok) {
+        setError(
+          result.code === "password_pwned"
+            ? PASSWORD_PWNED_MESSAGE
+            : result.code === "rate_limited"
+              ? "Too many attempts. Please try again later."
+              : result.fieldErrors?.password || "Something went wrong. Please try again.",
+        );
       } else {
         setSaved(true);
         setNewPassword("");

@@ -4,6 +4,7 @@ import { prisma } from "./prisma";
 import { stripe } from "@/lib/stripe/stripe";
 import { createClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/auth/session";
+import { escapeHtml } from "@/lib/escape-html";
 
 export async function getAdminDashboardData() {
   await requireAdmin();
@@ -194,7 +195,7 @@ export async function adminSendPasswordReset(email: string) {
           <h2 style="color: #1a7a6d;">Reset Your Password</h2>
           <p>An administrator has initiated a password reset for your TempChair account.</p>
           <p>Click the button below to set a new password:</p>
-          <a href="${resetUrl}" style="display: inline-block; background: #1a7a6d; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 500; margin: 16px 0;">Reset Password</a>
+          <a href="${escapeHtml(resetUrl)}" style="display: inline-block; background: #1a7a6d; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 500; margin: 16px 0;">Reset Password</a>
           <p style="color: #999; font-size: 12px;">If you didn't request this, you can ignore this email. Your password won't change.</p>
         </div>
       `,

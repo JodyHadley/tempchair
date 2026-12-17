@@ -54,6 +54,9 @@ model WorkerProfile {
   reviewsReceived   Review[]        @relation("ReviewToWorker")
   reviewsGiven      Review[]        @relation("ReviewFromWorker")
 
+  /// Test data marker. Only scripts/test-data/create.ts sets this to true; app paths never do.
+  isTest         Boolean         @default(false) @map("is_test")
+
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
@@ -90,6 +93,9 @@ model Credential {
   expiresAt   DateTime?
   verified    Boolean        @default(false)
 
+  /// Test data marker. Only scripts/test-data/create.ts sets this to true; app paths never do.
+  isTest      Boolean        @default(false) @map("is_test")
+
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -122,6 +128,9 @@ model ClinicProfile {
   reviewsReceived   Review[]        @relation("ReviewToClinic")
   reviewsGiven      Review[]        @relation("ReviewFromClinic")
 
+  /// Test data marker. Only scripts/test-data/create.ts sets this to true; app paths never do.
+  isTest            Boolean  @default(false) @map("is_test")
+
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -147,6 +156,9 @@ model JobPosting {
   applications Application[]
   reviews      Review[]
 
+  /// Test data marker. Only scripts/test-data/create.ts sets this to true; app paths never do.
+  isTest      Boolean        @default(false) @map("is_test")
+
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -165,6 +177,9 @@ model Application {
 
   messages    Message[]
 
+  /// Test data marker. Only scripts/test-data/create.ts sets this to true; app paths never do.
+  isTest      Boolean           @default(false) @map("is_test")
+
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
@@ -179,6 +194,9 @@ model Message {
   senderName     String
   content        String
   readAt         DateTime?
+
+  /// Test data marker. Only scripts/test-data/create.ts sets this to true; app paths never do.
+  isTest         Boolean     @default(false) @map("is_test")
 
   createdAt      DateTime    @default(now())
 
@@ -210,7 +228,21 @@ model Review {
   jobId          String
   job            JobPosting      @relation(fields: [jobId], references: [id])
 
+  /// Test data marker. Only scripts/test-data/create.ts sets this to true; app paths never do.
+  isTest         Boolean  @default(false) @map("is_test")
+
   createdAt      DateTime        @default(now())
 
   @@map("reviews")
+}
+
+/// Fixed-window rate limit counters (Phase 1). Keys are sha256 hashes; no raw IPs or emails.
+model RateLimit {
+  key         String
+  windowStart DateTime @map("window_start")
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+  @@map("rate_limits")
 }

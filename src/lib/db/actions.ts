@@ -3,6 +3,8 @@
 import { prisma } from "./prisma";
 import { revalidatePath } from "next/cache";
 import { Resend } from "resend";
+import { pickFields, WORKER_EDITABLE_FIELDS, CLINIC_EDITABLE_FIELDS } from "@/lib/profile-fields";
+import { normalizeWebsiteUrl } from "@/lib/safe-url";
 import {
   AuthError,
   authFailure,
@@ -11,6 +13,7 @@ import {
   requireSession,
   requireWorker,
 } from "@/lib/auth/session";
+import { escapeHtml } from "@/lib/escape-html";
 
 export async function getWorkerDashboardData(workerId: string) {
   await requireWorker(workerId);
@@ -241,10 +244,11 @@ export async function updateWorkerProfile(
   await requireWorker(workerId);
   const initials = (data.firstName[0] + data.lastName[0]).toUpperCase();
 
+  const safe = pickFields(data, WORKER_EDITABLE_FIELDS);
   await prisma.workerProfile.update({
     where: { id: workerId },
     data: {
-      ...data,
+      ...(safe as Pick<typeof data, (typeof WORKER_EDITABLE_FIELDS)[number]>),
       initials,
     },
   });
@@ -279,10 +283,18 @@ export async function updateClinicProfile(
     .slice(0, 2)
     .toUpperCase();
 
+  const safe = pickFields(data, CLINIC_EDITABLE_FIELDS);
+  if ("website" in safe) {
+    const website = normalizeWebsiteUrl(safe.website);
+    if (website === undefined) {
+      return { success: false, error: "Website must be a valid http:// or https:// URL." };
+    }
+    safe.website = website;
+  }
   await prisma.clinicProfile.update({
     where: { id: clinicId },
     data: {
-      ...data,
+      ...(safe as Pick<typeof data, (typeof CLINIC_EDITABLE_FIELDS)[number]>),
       initials,
     },
   });
@@ -563,12 +575,12 @@ export async function applyToJob(data: {
         html: `
           <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
             <h2 style="color: #1a7a6d; margin-bottom: 4px;">New Application Received</h2>
-            <p style="color: #666; margin-top: 0;">For: <strong>${job.title}</strong> (${job.dates})</p>
+            <p style="color: #666; margin-top: 0;">For: <strong>${escapeHtml(job.title)}</strong> (${escapeHtml(job.dates)})</p>
             <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">
-              <p style="margin: 0 0 8px 0; font-weight: 600;">${worker.firstName} ${worker.lastName}</p>
-              <p style="margin: 0 0 8px 0; font-size: 13px; color: #1a7a6d;">${worker.specialty}</p>
+              <p style="margin: 0 0 8px 0; font-weight: 600;">${escapeHtml(worker.firstName)} ${escapeHtml(worker.lastName)}</p>
+              <p style="margin: 0 0 8px 0; font-size: 13px; color: #1a7a6d;">${escapeHtml(worker.specialty)}</p>
               <p style="margin: 0; font-size: 13px; color: #888;">Cover note:</p>
-              <p style="margin: 4px 0 0 0; font-size: 14px;">"${data.coverNote}"</p>
+              <p style="margin: 4px 0 0 0; font-size: 14px;">"${escapeHtml(data.coverNote)}"</p>
             </div>
             <a href="https://tempchair.com/dashboard" style="display: inline-block; background: #1a7a6d; color: white; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 500;">Review Application</a>
             <p style="color: #999; font-size: 12px; margin-top: 24px;">You received this because you have an open position on TempChair.</p>
@@ -668,11 +680,11 @@ export async function respondToApplication(data: {
           ? `
           <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
             <h2 style="color: #1a7a6d; margin-bottom: 4px;">You're accepted!</h2>
-            <p style="color: #666; margin-top: 0;">Hi ${workerName}, great news — <strong>${clinicName}</strong> accepted your application.</p>
+            <p style="color: #666; margin-top: 0;">Hi ${escapeHtml(workerName)}, great news — <strong>${escapeHtml(clinicName)}</strong> accepted your application.</p>
             <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">
-              <p style="margin: 0 0 8px 0; font-weight: 600;">${app.job.title}</p>
-              <p style="margin: 0; font-size: 13px; color: #666;">${app.job.dates} · ${app.job.hours}</p>
-              <p style="margin: 8px 0 0 0; font-size: 13px; color: #1a7a6d; font-weight: 600;">${app.job.rate}</p>
+              <p style="margin: 0 0 8px 0; font-weight: 600;">${escapeHtml(app.job.title)}</p>
+              <p style="margin: 0; font-size: 13px; color: #666;">${escapeHtml(app.job.dates)} · ${escapeHtml(app.job.hours)}</p>
+              <p style="margin: 8px 0 0 0; font-size: 13px; color: #1a7a6d; font-weight: 600;">${escapeHtml(app.job.rate)}</p>
             </div>
             <p style="color: #666; font-size: 14px;">Message the clinic from your dashboard to confirm details.</p>
             <a href="https://tempchair.com/dashboard" style="display: inline-block; background: #1a7a6d; color: white; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 500; margin-top: 8px;">View Dashboard</a>
@@ -682,10 +694,10 @@ export async function respondToApplication(data: {
           : `
           <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
             <h2 style="color: #333; margin-bottom: 4px;">Application update</h2>
-            <p style="color: #666; margin-top: 0;">Hi ${workerName}, <strong>${clinicName}</strong> went with another professional for this shift.</p>
+            <p style="color: #666; margin-top: 0;">Hi ${escapeHtml(workerName)}, <strong>${escapeHtml(clinicName)}</strong> went with another professional for this shift.</p>
             <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">
-              <p style="margin: 0 0 8px 0; font-weight: 600;">${app.job.title}</p>
-              <p style="margin: 0; font-size: 13px; color: #666;">${app.job.dates}</p>
+              <p style="margin: 0 0 8px 0; font-weight: 600;">${escapeHtml(app.job.title)}</p>
+              <p style="margin: 0; font-size: 13px; color: #666;">${escapeHtml(app.job.dates)}</p>
             </div>
             <p style="color: #666; font-size: 14px;">There are other open positions nearby — keep applying.</p>
             <a href="https://tempchair.com/jobs" style="display: inline-block; background: #1a7a6d; color: white; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 500; margin-top: 8px;">Browse Jobs</a>
@@ -767,9 +779,9 @@ export async function updateJobStatus(data: {
               html: `
                 <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
                   <h2 style="color: #333; margin-bottom: 4px;">Application update</h2>
-                  <p style="color: #666; margin-top: 0;">Hi ${app.worker.firstName}, <strong>${clinic?.name ?? "the clinic"}</strong> filled this position.</p>
+                  <p style="color: #666; margin-top: 0;">Hi ${escapeHtml(app.worker.firstName)}, <strong>${escapeHtml(clinic?.name ?? "the clinic")}</strong> filled this position.</p>
                   <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">
-                    <p style="margin: 0; font-weight: 600;">${job.title}</p>
+                    <p style="margin: 0; font-weight: 600;">${escapeHtml(job.title)}</p>
                   </div>
                   <p style="color: #666; font-size: 14px;">Browse other open shifts nearby.</p>
                   <a href="https://tempchair.com/jobs" style="display: inline-block; background: #1a7a6d; color: white; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 500; margin-top: 8px;">Browse Jobs</a>

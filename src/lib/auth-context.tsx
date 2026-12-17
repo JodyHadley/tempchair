@@ -4,6 +4,10 @@ import { createContext, useContext, useState, useEffect, useCallback } from "rea
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
+import { signInWithPassword as serverSignIn } from "@/lib/auth/sign-in-action";
+import { signInErrorMessage } from "@/lib/auth/error-messages";
+import type { AuthErrorCode } from "@/lib/auth/contract";
+import { getClientSession, type ClientSession } from "@/lib/auth/client-session-actions";
 
 export interface AuthUser {
   id: string;
@@ -19,7 +23,7 @@ interface AuthContextValue {
   isLoading: boolean;
   needsProfile: boolean;
   pendingAuthUser: User | null;
-  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string; code?: AuthErrorCode }>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => void;
   setProfileComplete: (authUser: AuthUser) => void;
@@ -27,26 +31,31 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function toAuthUser(supaUser: User): AuthUser | null {
-  const meta = supaUser.user_metadata;
-  // Admin users don't need a profileId
-  if (meta?.isAdmin) {
+/**
+ * Map the server-resolved session to the client AuthUser. Role, profile id and admin
+ * status come from the server (Prisma row keyed by the verified auth user id, and
+ * ADMIN_EMAILS / app_metadata for admin), never from user-editable user_metadata.
+ * Returns null when signed in without a profile (needs profile setup).
+ */
+function toAuthUser(supaUser: User, session: ClientSession): AuthUser | null {
+  if (!session.signedIn) return null;
+  if (session.isAdmin) {
     return {
       id: supaUser.id,
       role: "admin",
       email: supaUser.email ?? "",
-      name: meta.name ?? supaUser.email ?? "",
-      initials: meta.initials ?? "",
+      name: session.name ?? supaUser.email ?? "",
+      initials: session.initials ?? "",
       authUserId: supaUser.id,
     };
   }
-  if (!meta?.role || !meta?.profileId) return null;
+  if ((session.role !== "worker" && session.role !== "clinic") || !session.profileId) return null;
   return {
-    id: meta.profileId,
-    role: meta.role,
+    id: session.profileId,
+    role: session.role,
     email: supaUser.email ?? "",
-    name: meta.name ?? supaUser.email ?? "",
-    initials: meta.initials ?? "",
+    name: session.name ?? supaUser.email ?? "",
+    initials: session.initials ?? "",
     authUserId: supaUser.id,
   };
 }
@@ -60,9 +69,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user: supaUser } }) => {
+    supabase.auth.getUser().then(async ({ data: { user: supaUser } }) => {
       if (supaUser) {
-        const authUser = toAuthUser(supaUser);
+        const authUser = toAuthUser(supaUser, await getClientSession());
         if (authUser) {
           setUser(authUser);
         } else {
@@ -75,9 +84,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      async (_event, session) => {
         if (session?.user) {
-          const authUser = toAuthUser(session.user);
+          const authUser = toAuthUser(session.user, await getClientSession());
           if (authUser) {
             setUser(authUser);
             setNeedsProfile(false);
@@ -99,16 +108,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(
     async (email: string, password: string) => {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (error) {
-        console.error("Supabase sign-in error:", error.message, error.status);
-        return { success: false, error: error.message || "Invalid email or password." };
+      // Sign in on the server so per-IP / per-email rate limits apply and
+      // unconfirmed emails get a distinct error code.
+      const result = await serverSignIn({ email, password });
+      if (!result.ok) {
+        return { success: false, code: result.code, error: signInErrorMessage(result.code, result.retryAfter) };
       }
+      const { data } = await supabase.auth.getUser();
       if (data.user) {
-        setUser(toAuthUser(data.user));
+        setUser(toAuthUser(data.user, await getClientSession()));
       }
       return { success: true };
     },

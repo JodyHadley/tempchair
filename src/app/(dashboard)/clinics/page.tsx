@@ -10,6 +10,7 @@ import { MapPin, Phone, Star, ShieldCheck, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getAllClinics } from "@/lib/db/queries";
 import { createMetadata } from "@/lib/seo";
+import { safeExternalHref } from "@/lib/safe-url";
 
 export const metadata: Metadata = createMetadata({
   title: "Dental Clinic Directory",
@@ -94,9 +95,9 @@ export default async function ClinicsPage() {
                         {clinic.phone}
                       </span>
                     )}
-                    {clinic.website && (
+                    {safeExternalHref(clinic.website) && (
                       <a
-                        href={clinic.website}
+                        href={safeExternalHref(clinic.website) ?? undefined}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-1 text-primary hover:underline"
@@ -159,15 +160,15 @@ export default async function ClinicsPage() {
                           {clinic.phone}
                         </p>
                       )}
-                      {clinic.website && (
+                      {safeExternalHref(clinic.website) && (
                         <a
-                          href={clinic.website}
+                          href={safeExternalHref(clinic.website) ?? undefined}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-center gap-1 text-primary hover:underline"
                         >
                           <Globe className="h-3 w-3 shrink-0" />
-                          {clinic.website.replace(/^https?:\/\//, "")}
+                          {clinic.website?.replace(/^https?:\/\//, "")}
                         </a>
                       )}
                     </div>
