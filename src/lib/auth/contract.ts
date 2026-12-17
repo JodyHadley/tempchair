@@ -11,7 +11,9 @@ export type AuthErrorCode =
   | "captcha_failed"
   | "rate_limited"
   | "invalid_input"
-  | "email_not_confirmed";
+  | "email_not_confirmed"
+  | "invalid_credentials"
+  | "server_error";
 
 export type AuthFailure = {
   ok: false;
@@ -22,6 +24,13 @@ export type AuthFailure = {
   fieldErrors?: Record<string, string>;
 };
 
+/** Session is set by the server action. `redirectTo` falls back to `/dashboard` in the form. */
+export type SignInSuccess = {
+  ok: true;
+  redirectTo?: string;
+};
+
 export type ResendConfirmationResult =
   | { ok: true }
-  | { ok: false; code: "rate_limited"; retryAfter?: number };
+  | { ok: false; code: "rate_limited"; retryAfter?: number }
+  | { ok: false; code: "captcha_failed" };

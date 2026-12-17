@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -25,7 +25,9 @@ function gateMessage(failure: AuthFailure | null) {
   }
   if (failure.code === "captcha_failed") return "Verification failed. Please try again.";
   if (failure.code === "invalid_input") return "Check the highlighted fields and try again.";
-  return "Something went wrong. Please try again.";
+  if (failure.code === "invalid_credentials") return "Email or password is incorrect.";
+  if (failure.code === "server_error") return "Something went wrong, please try again.";
+  return "Something went wrong, please try again.";
 }
 
 function SignInForm() {
@@ -39,6 +41,7 @@ function SignInForm() {
   const [lock, setLock] = useState<{ token: number; seconds: number } | null>(null);
   const { user, signIn } = useAuth();
   const router = useRouter();
+  const followingServerRedirect = useRef(false);
   const remaining = useCountdown(lock?.seconds ?? null, lock?.token ?? 0);
   const locked = remaining > 0;
   const fieldErrors = failure?.code === "invalid_input" ? failure.fieldErrors ?? {} : {};
@@ -46,6 +49,7 @@ function SignInForm() {
   const liveMessage = gateMessage(failure);
 
   useEffect(() => {
+    if (followingServerRedirect.current) return;
     if (user) router.replace(user.role === "admin" ? "/admin" : "/dashboard");
   }, [user, router]);
 
@@ -69,12 +73,14 @@ function SignInForm() {
         }
         return;
       }
-      // Placeholder action does not set a session. Drop this client call
-      // when the backend sign-in action establishes the session.
+      // TODO(BE rebase): remove
       const result = await signIn(email, password);
       if (!result.success) {
-        setError(result.error || "Invalid credentials");
+        setError(result.error || "Email or password is incorrect.");
+        return;
       }
+      followingServerRedirect.current = true;
+      router.push(gate.redirectTo || "/dashboard");
     } finally {
       setLoading(false);
     }

@@ -30,7 +30,12 @@ function fieldMessage(failure: AuthFailure | null) {
     return `Too many sign-up attempts. Try again in ${seconds} seconds.`;
   }
   if (failure.code === "invalid_input") return "Check the highlighted fields and try again.";
-  return "Something went wrong. Please try again.";
+  if (failure.code === "invalid_credentials") return "Email or password is incorrect.";
+  if (failure.code === "email_not_confirmed") {
+    return "Confirm your email before continuing. We can send the link again.";
+  }
+  if (failure.code === "server_error") return "Something went wrong, please try again.";
+  return "Something went wrong, please try again.";
 }
 
 function SignUpForm() {

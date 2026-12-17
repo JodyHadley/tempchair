@@ -46,6 +46,11 @@ export function ResendConfirmationForm({
         setTurnstileReset((key) => key + 1);
         return;
       }
+      if (result.code === "captcha_failed") {
+        setLiveMessage("Verification failed. Please try again.");
+        setTurnstileReset((key) => key + 1);
+        return;
+      }
       const seconds = result.retryAfter && result.retryAfter > 0 ? result.retryAfter : RESEND_COOLDOWN_SECONDS;
       setLiveMessage(`Too many confirmation emails were requested. Try again in ${seconds} seconds.`);
       setCooldown({ token: Date.now(), seconds });
