@@ -62,6 +62,11 @@ Review IDs: `e0000000-0000-0000-0000-000000000001` … `007`
 
 ## Removing test data
 
+Decision (Jody, Dec 16, 2026): delete all 6 demo accounts and replace them with new test data
+(`docs/runbooks/test-data.md`). The new accounts use `@tempchair.test` and `is_test = true`; their
+passwords are never stored in this repository.
+
+
 Use the targeted purge script, **not** the seed: see `docs/runbooks/demo-accounts.md`.
 Never re-run `prisma/seed.ts` on production (it `deleteMany`s all workers and clinics first).
 The Demo Accounts UI on `/sign-in` has already been removed. Do not restore it.

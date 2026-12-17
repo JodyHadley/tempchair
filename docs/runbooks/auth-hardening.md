@@ -1,5 +1,9 @@
 # Runbook: sign-up email verification, CAPTCHA and rate limiting (Phase 1)
 
+**Approved by Jody (Dec 16, 2026):** Cloudflare Turnstile for the sign-up CAPTCHA, with rate limits
+stored in the existing Postgres database (`rate_limits`). The Turnstile site and keys still need to be
+created in Cloudflare; `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` go in Vercel env.
+
 ## What changed
 
 - Sign-up no longer auto-confirms. Accounts are created with `email_confirm: false`, and Supabase
@@ -98,4 +102,10 @@ No Upstash account or keys are needed.
 ## Deploy order
 
 See the PR description. In short: backup -> baseline `0_init` -> `prisma migrate deploy`
-(`1_rate_limits`) -> env vars and Supabase template -> deploy -> purge demo accounts.
+(`1_rate_limits`, `2_test_flags`) -> env vars and Supabase template -> deploy -> purge demo accounts.
+
+## Admin email
+
+Decision (Jody, Dec 16, 2026): the admin account is `jody@tempchair.com`. Set
+`ADMIN_EMAILS=jody@tempchair.com` in Vercel Production (comma-separated list, matched
+case-insensitively, confirmed emails only). The value lives in env, not in code.

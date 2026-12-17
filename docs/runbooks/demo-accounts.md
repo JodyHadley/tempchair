@@ -1,7 +1,8 @@
 # Runbook: demo accounts in production
 
 Status: script prepared in Phase 1. **Nothing has been run against production.** Blocked on
-Supabase credentials and on Jody's purge-vs-rotate decision.
+Supabase credentials. **Decision (Jody, Dec 16, 2026): delete all 6 existing demo accounts.**
+They are replaced by new test data; see `docs/runbooks/test-data.md`.
 
 ## The accounts
 
@@ -24,53 +25,62 @@ Each account exists in two places:
 
 **Exposure:** this repository is public, and the demo password was committed in
 `docs/TEST-ACCOUNTS.md`, `prisma/seed.ts` and the `/sign-in` demo panel. Anyone can read it in git
-history, so removing it from the current files does not undo the exposure. These accounts must be
-purged or have their passwords rotated regardless.
+history, so removing it from the current files does not undo the exposure.
 
 ## Never re-run the seed
 
 `prisma/seed.ts` starts with `deleteMany` on reviews, applications, jobs, workers and clinics.
 Running it on production wipes all workers and clinics, including real ones. Do not run it.
 
-## Recommendation: purge
+## Decision: purge
 
-Purge rather than rotate:
+Jody decided on Dec 16, 2026 to delete all 6 demo accounts. Rotation is no longer an option.
 
-- The accounts are demo data; nothing depends on keeping them once development is done.
-- Rotation leaves fake clinics, jobs, applications and reviews visible to real users, and leaves
-  6 extra logins to keep track of.
-- Rotation only helps if the new passwords are kept secret and the demo panel is removed.
+## What the purge removes
 
-Rotate instead only if Jody still needs working demo logins for testing. In that case set a long
-random password per account in the Supabase dashboard (Authentication -> Users), store them in a
-password manager, and remove the demo panel from `/sign-in`.
+Matching: a profile whose email is one of the six (case-insensitive), whose linked Supabase auth
+user's email is one of the six, or whose ID is one of the six seed profile IDs. Then everything
+tied to those profiles:
+
+| Table | Removed when |
+|-------|--------------|
+| `clinic_profiles` / `worker_profiles` | matched as above |
+| `job_postings` | posted by a matched clinic |
+| `applications` | by a matched worker, or on a deleted job (includes real workers' applications to demo jobs) |
+| `messages` | on a deleted application |
+| `reviews` | on a deleted job, or written by / about a matched profile |
+| `credentials` | of a matched worker (uploaded files in the `credentials` storage bucket are removed too) |
+| `auth.users` | email is one of the six, or linked from a matched profile |
+
+All foreign keys are `RESTRICT` except reviews -> profiles (`SET NULL`), so dependents go first.
+Unclaimed directory clinics from the seed (`b0000000-...0004` onward) are not demo logins and are left alone.
 
 ## Purge procedure
 
 1. Take and verify a backup: `docs/runbooks/db-backup.md`.
-2. Make sure the demo panel is gone from `/sign-in` (Frontend is removing it) and that
-   `docs/TEST-ACCOUNTS.md` no longer lists a password.
-3. Dry run (default). Set `DIRECT_URL`, and optionally the Supabase admin env vars to also list auth users:
+2. Dry run (default). Set `DIRECT_URL` (or `DATABASE_URL`), and the Supabase admin env vars if the
+   connection cannot read `auth.users`:
 
 ```bash
 npx tsx scripts/purge-demo-accounts.ts
 ```
 
-   Review the counts. Pay attention to "real workers' applications to demo clinic jobs": those
-   applications and their messages are deleted along with the demo jobs.
+   Review the counts, especially applications by profiles outside the purge set on jobs being deleted.
 
-4. Execute, only after Jody approves:
+3. Apply:
 
 ```bash
-npx tsx scripts/purge-demo-accounts.ts --execute --confirm PURGE-DEMO-ACCOUNTS \
+npx tsx scripts/purge-demo-accounts.ts --apply --confirm PURGE-DEMO-ACCOUNTS \
   --backup-file ~/tempchair-backups/<dump-file>
 ```
 
-   The script deletes, in one transaction and in FK-safe order: messages -> reviews -> applications ->
-   credentials -> job_postings -> worker_profiles -> clinic_profiles, matching only the six exact
-   emails (case-insensitive). It then deletes the matching Supabase Auth users via the admin API.
-   If the auth deletion fails partway, fix the cause and re-run; the database part is idempotent.
+   (`--execute` is still accepted as an alias of `--apply`.)
 
-5. Dry run again and confirm zero matches. Check Supabase dashboard -> Authentication -> Users.
-6. Unclaimed directory clinics from the seed (`b0000000-...0004` onward) are not demo logins and are
-   left alone.
+   The script deletes, in one transaction and in FK-safe order: messages -> reviews -> applications ->
+   credentials -> job_postings -> worker_profiles -> clinic_profiles. If the connection can delete
+   from `auth.users` (direct database URL as `postgres`), the auth users are deleted in the same
+   transaction. Otherwise they are deleted right after commit through the admin API
+   (`NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`); if that fails partway, fix the cause and
+   re-run. The script refuses to apply if it can neither write `auth.users` nor use the admin API.
+
+4. Dry run again and confirm zero matches. Check Supabase dashboard -> Authentication -> Users.
