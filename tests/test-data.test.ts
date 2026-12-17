@@ -72,7 +72,7 @@ test("create script marks every inserted row is_test and uses the reserved domai
 test("schema and migration flag every relevant table", () => {
   const sql = fs.readFileSync(path.join(root, "prisma/migrations/2_test_flags/migration.sql"), "utf8");
   for (const t of ["worker_profiles", "clinic_profiles", "job_postings", "applications", "messages", "reviews", "credentials"]) {
-    assert.match(sql, new RegExp('ALTER TABLE "' + t + '" ADD COLUMN "is_test" BOOLEAN NOT NULL DEFAULT false;'));
+    assert.match(sql, new RegExp('ALTER TABLE "' + t + '" ADD COLUMN IF NOT EXISTS "is_test" BOOLEAN NOT NULL DEFAULT false;'));
   }
   const schema = fs.readFileSync(path.join(root, "prisma/schema.prisma"), "utf8");
   assert.equal((schema.match(/@map\("is_test"\)/g) ?? []).length, 7);
