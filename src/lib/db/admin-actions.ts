@@ -5,6 +5,7 @@ import { stripe } from "@/lib/stripe/stripe";
 import { createClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/auth/session";
 import { escapeHtml } from "@/lib/escape-html";
+import { emailLogoHtml } from "@/lib/email/logo";
 
 export async function getAdminDashboardData() {
   await requireAdmin();
@@ -192,6 +193,7 @@ export async function adminSendPasswordReset(email: string) {
       subject: "Password Reset — TempChair",
       html: `
         <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
+          ${emailLogoHtml()}
           <h2 style="color: #1a7a6d;">Reset Your Password</h2>
           <p>An administrator has initiated a password reset for your TempChair account.</p>
           <p>Click the button below to set a new password:</p>

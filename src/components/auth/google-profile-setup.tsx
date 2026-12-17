@@ -16,6 +16,7 @@ import {
 import { Users, Building2, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { createProfileForGoogleUser } from "@/lib/db/auth-actions";
+import { AuthBrand } from "@/components/layout/logo";
 import type { User } from "@supabase/supabase-js";
 
 export function GoogleProfileSetup({ authUser }: { authUser: User }) {
@@ -70,6 +71,7 @@ export function GoogleProfileSetup({ authUser }: { authUser: User }) {
   if (success) {
     return (
       <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-lg flex-col items-center justify-center px-4 py-16">
+        <AuthBrand />
         <Card className="w-full">
           <CardContent className="p-8 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
@@ -83,6 +85,7 @@ export function GoogleProfileSetup({ authUser }: { authUser: User }) {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-lg flex-col items-center justify-center px-4 py-16">
+      <AuthBrand />
       <Card className="w-full">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Complete Your Profile</CardTitle>

@@ -11,6 +11,7 @@ import { CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { updatePassword } from "@/lib/auth/password-actions";
 import { PASSWORD_PWNED_MESSAGE } from "@/lib/auth/pwned-messages";
+import { AuthBrand } from "@/components/layout/logo";
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
@@ -74,6 +75,7 @@ export default function ResetPasswordPage() {
   if (success) {
     return (
       <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md flex-col items-center justify-center px-4 py-16">
+        <AuthBrand />
         <Card className="w-full">
           <CardContent className="p-8 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
@@ -90,6 +92,7 @@ export default function ResetPasswordPage() {
   if (!ready) {
     return (
       <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md flex-col items-center justify-center px-4 py-16">
+        <AuthBrand />
         <Card className="w-full">
           <CardContent className="p-8 text-center">
             <p className="text-muted-foreground">Verifying reset link...</p>
@@ -107,6 +110,7 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md flex-col items-center justify-center px-4 py-16">
+      <AuthBrand />
       <Card className="w-full">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Set New Password</CardTitle>

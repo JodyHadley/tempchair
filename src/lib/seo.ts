@@ -17,8 +17,10 @@ export const siteConfig = {
     "dental staffing Treasure Valley",
     "TempChair",
   ],
-  /** Default share image (absolute path under public/) */
-  ogImage: "/icon.png",
+  /** Default share image (1200×630, under public/) */
+  ogImage: "/brand/og_1200x630.png",
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
 } as const;
 
 type BuildMetadataInput = {
@@ -51,6 +53,18 @@ export function createMetadata({
 }: BuildMetadataInput): Metadata {
   const url = path === "/" ? siteConfig.url : `${siteConfig.url}${path}`;
   const imageUrl = image.startsWith("http") ? image : image;
+  const ogImage =
+    image === siteConfig.ogImage
+      ? {
+          url: imageUrl,
+          width: siteConfig.ogImageWidth,
+          height: siteConfig.ogImageHeight,
+          alt: `${siteConfig.name} — Dental Staffing, Simplified`,
+        }
+      : {
+          url: imageUrl,
+          alt: `${siteConfig.name} — Dental Staffing, Simplified`,
+        };
 
   return {
     title: absoluteTitle ? { absolute: title } : title,
@@ -66,17 +80,10 @@ export function createMetadata({
       siteName: siteConfig.name,
       title,
       description,
-      images: [
-        {
-          url: imageUrl,
-          width: 512,
-          height: 512,
-          alt: `${siteConfig.name} — dental temp staffing`,
-        },
-      ],
+      images: [ogImage],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description,
       images: [imageUrl],

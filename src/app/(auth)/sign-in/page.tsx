@@ -12,6 +12,7 @@ import { GoogleSignInButton } from "@/components/auth/google-button";
 import { signInWithPassword } from "@/lib/auth/sign-in-action";
 import type { AuthFailure } from "@/lib/auth/contract";
 import { ResendConfirmationForm } from "@/components/auth/resend-confirmation-form";
+import { AuthBrand } from "@/components/layout/logo";
 import { useCountdown } from "@/components/auth/use-seconds-remaining";
 
 function gateMessage(failure: AuthFailure | null) {
@@ -82,6 +83,7 @@ function SignInForm() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md flex-col items-center justify-center px-4 py-16">
+      <AuthBrand />
       <Card className="w-full">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Welcome Back</CardTitle>
