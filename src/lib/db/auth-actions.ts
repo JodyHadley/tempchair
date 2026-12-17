@@ -1,8 +1,11 @@
 "use server";
 
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { prisma } from "./prisma";
 import { createClient } from "@supabase/supabase-js";
 import { requireSession } from "@/lib/auth/session";
+import { SIGNUP_EMAIL_COOKIE, type AuthFailure, type ResendConfirmationResult } from "@/lib/auth/contract";
 
 function getAdminClient() {
   return createClient(
@@ -224,4 +227,61 @@ export async function createProfileForGoogleUser(data: {
     console.error("Google profile creation error:", err);
     return { success: false, error: "Failed to create profile. Please try again." };
   }
+}
+
+// ── PLACEHOLDER: phase1/backend-hardening replaces these two exports ──
+// They do not create users, send mail, verify Turnstile, or rate-limit.
+// `signUp` only checks the form shape, stores the address in SIGNUP_EMAIL_COOKIE,
+// and redirects so the confirmation page can be reviewed.
+
+function textField(formData: FormData, name: string) {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export async function signUp(formData: FormData): Promise<AuthFailure> {
+  const role = textField(formData, "role");
+  const email = textField(formData, "email");
+  const password = textField(formData, "password");
+  const fieldErrors: Record<string, string> = {};
+
+  if (role === "worker") {
+    if (!textField(formData, "firstName")) fieldErrors.firstName = "First name is required.";
+    if (!textField(formData, "lastName")) fieldErrors.lastName = "Last name is required.";
+  } else if (role === "clinic") {
+    if (!textField(formData, "clinicName")) fieldErrors.clinicName = "Clinic name is required.";
+    if (!textField(formData, "contactName")) fieldErrors.contactName = "Contact name is required.";
+  } else {
+    fieldErrors.role = "Choose an account type.";
+  }
+  if (!email.includes("@")) fieldErrors.email = "Enter a valid email address.";
+  if (password.length < 8) fieldErrors.password = "Use at least 8 characters.";
+
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const captchaToken = textField(formData, "cf-turnstile-response");
+  if (siteKey && !captchaToken) {
+    return { ok: false, code: "captcha_failed" };
+  }
+  if (Object.keys(fieldErrors).length > 0) {
+    return { ok: false, code: "invalid_input", fieldErrors };
+  }
+
+  const jar = await cookies();
+  jar.set(SIGNUP_EMAIL_COOKIE, email, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.VERCEL === "1",
+    path: "/",
+    maxAge: 60 * 30,
+  });
+  redirect("/sign-up/check-email");
+}
+
+export async function resendConfirmation(formData: FormData): Promise<ResendConfirmationResult> {
+  // Backend reads `email` from this form, or SIGNUP_EMAIL_COOKIE on /sign-up/check-email,
+  // and `cf-turnstile-response` when the site key is set.
+  void textField(formData, "email");
+  void textField(formData, "cf-turnstile-response");
+  void (await cookies()).get(SIGNUP_EMAIL_COOKIE)?.value;
+  return { ok: true };
 }

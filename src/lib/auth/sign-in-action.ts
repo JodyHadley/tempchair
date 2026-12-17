@@ -1,28 +1,19 @@
 "use server";
 
-/**
- * Typed stand-in for the sign-in server action on `phase1/backend-hardening`.
- *
- * Replace this module with that action. The sign-in form only depends on
- * `signInWithPassword` and `SignInActionResult`. This stub does not
- * authenticate and does not set a session; `{ ok: true }` means "no gate
- * failure", and the form still signs in with the existing browser client
- * until the backend action owns the session.
- */
-export type SignInErrorCode =
-  | "email_not_confirmed"
-  | "rate_limited"
-  | "captcha_failed";
+import type { AuthFailure } from "@/lib/auth/contract";
 
-export type SignInActionResult =
-  | { ok: true }
-  | { ok: false; code: SignInErrorCode };
+/**
+ * PLACEHOLDER for the sign-in server action on phase1/backend-hardening.
+ * It does not authenticate. `{ ok: true }` means none of the gate codes fired.
+ * The sign-in form still calls the browser client afterward so this branch
+ * does not drop the current session path. Remove that call when the real
+ * action sets the session itself.
+ */
+export type SignInActionResult = { ok: true } | AuthFailure;
 
 export type SignInActionInput = {
   email: string;
   password: string;
-  /** Set when a CAPTCHA widget is mounted above the submit button. */
-  captchaToken?: string;
 };
 
 export async function signInWithPassword(

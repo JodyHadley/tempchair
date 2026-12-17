@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -9,56 +9,68 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth-context";
 import { GoogleSignInButton } from "@/components/auth/google-button";
-import {
-  signInWithPassword,
-  type SignInErrorCode,
-} from "@/lib/auth/sign-in-action";
+import { signInWithPassword } from "@/lib/auth/sign-in-action";
+import type { AuthFailure } from "@/lib/auth/contract";
+import { ResendConfirmationForm } from "@/components/auth/resend-confirmation-form";
+import { useCountdown } from "@/components/auth/use-seconds-remaining";
 
-const SIGN_IN_ERRORS: Record<
-  SignInErrorCode,
-  { title: string; body: string }
-> = {
-  email_not_confirmed: {
-    title: "Confirm your email first",
-    body: "This account is waiting on a confirmation link. Open the email we sent, then come back and sign in.",
-  },
-  rate_limited: {
-    title: "Too many attempts",
-    body: "Wait a few minutes before trying again.",
-  },
-  captcha_failed: {
-    title: "Verification failed",
-    body: "The sign-in check did not pass. Try again.",
-  },
-};
+function gateMessage(failure: AuthFailure | null) {
+  if (!failure) return "";
+  if (failure.code === "email_not_confirmed") {
+    return "Confirm your email before signing in. We can send the link again.";
+  }
+  if (failure.code === "rate_limited") {
+    const seconds = failure.retryAfter && failure.retryAfter > 0 ? failure.retryAfter : 60;
+    return `Too many sign-in attempts. Try again in ${seconds} seconds.`;
+  }
+  if (failure.code === "captcha_failed") return "Verification failed. Please try again.";
+  if (failure.code === "invalid_input") return "Check the highlighted fields and try again.";
+  return "Something went wrong. Please try again.";
+}
 
 function SignInForm() {
   const searchParams = useSearchParams();
-  const [email, setEmail] = useState(searchParams.get("email") ?? "");
+  const verified = searchParams.get("verified") === "1";
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [code, setCode] = useState<SignInErrorCode | null>(null);
+  const [failure, setFailure] = useState<AuthFailure | null>(null);
   const [loading, setLoading] = useState(false);
+  const [lock, setLock] = useState<{ token: number; seconds: number } | null>(null);
   const { user, signIn } = useAuth();
   const router = useRouter();
+  const remaining = useCountdown(lock?.seconds ?? null, lock?.token ?? 0);
+  const locked = remaining > 0;
+  const fieldErrors = failure?.code === "invalid_input" ? failure.fieldErrors ?? {} : {};
+  const focusKey = failure?.code === "invalid_input" ? Object.keys(fieldErrors).join("|") : "";
+  const liveMessage = gateMessage(failure);
 
   useEffect(() => {
     if (user) router.replace(user.role === "admin" ? "/admin" : "/dashboard");
   }, [user, router]);
 
+  useEffect(() => {
+    const first = focusKey.split("|").find(Boolean);
+    if (first) document.getElementById(first)?.focus();
+  }, [focusKey]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    setCode(null);
+    setFailure(null);
     setLoading(true);
     try {
       const gate = await signInWithPassword({ email, password });
       if (!gate.ok) {
-        setCode(gate.code);
+        setFailure(gate);
+        if (gate.code === "rate_limited") {
+          const seconds = gate.retryAfter && gate.retryAfter > 0 ? gate.retryAfter : 60;
+          setLock({ token: Date.now(), seconds });
+        }
         return;
       }
-      // The placeholder action does not set a session. Drop this client
-      // call when phase1/backend-hardening's action signs the user in.
+      // Placeholder action does not set a session. Drop this client call
+      // when the backend sign-in action establishes the session.
       const result = await signIn(email, password);
       if (!result.success) {
         setError(result.error || "Invalid credentials");
@@ -67,8 +79,6 @@ function SignInForm() {
       setLoading(false);
     }
   }
-
-  const gateError = code ? SIGN_IN_ERRORS[code] : null;
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md flex-col items-center justify-center px-4 py-16">
@@ -80,45 +90,40 @@ function SignInForm() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {verified ? (
+            <div role="status" aria-live="polite" className="mb-4 rounded-md bg-primary/10 px-3 py-2 text-sm">
+              Your email is confirmed. You can sign in now.
+            </div>
+          ) : null}
           <form className="space-y-4" onSubmit={handleSubmit}>
-            {gateError && (
-              <div
-                className={
-                  code === "email_not_confirmed"
-                    ? "rounded-md bg-primary/10 px-3 py-2 text-sm"
-                    : "rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
-                }
-              >
-                <p className="font-medium">{gateError.title}</p>
-                <p className="mt-1">{gateError.body}</p>
-                {code === "email_not_confirmed" && (
-                  <Link
-                    href={
-                      email
-                        ? `/sign-up/check-email?email=${encodeURIComponent(email)}`
-                        : "/sign-up/check-email"
-                    }
-                    className="mt-2 inline-block font-medium text-primary hover:underline"
-                  >
-                    Check your email
-                  </Link>
-                )}
-              </div>
-            )}
-            {error && (
-              <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {liveMessage ? (
+                <div className={failure?.code === "email_not_confirmed" ? "rounded-md bg-primary/10 px-3 py-2 text-sm" : "rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"}>
+                  <p>{liveMessage}</p>
+                  {locked ? <p aria-hidden="true" className="mt-1">Try again in {remaining}s</p> : null}
+                </div>
+              ) : null}
+            </div>
+            {error ? (
+              <div role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {error}
               </div>
-            )}
+            ) : null}
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
+                autoComplete="email"
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={fieldErrors.email ? true : undefined}
+                aria-describedby={fieldErrors.email ? "email-error" : undefined}
+                className="h-11"
+                required
               />
+              {fieldErrors.email ? <p id="email-error" className="text-sm text-destructive">{fieldErrors.email}</p> : null}
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -130,13 +135,18 @@ function SignInForm() {
               <Input
                 id="password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="Your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={fieldErrors.password ? true : undefined}
+                aria-describedby={fieldErrors.password ? "password-error" : undefined}
+                className="h-11"
+                required
               />
+              {fieldErrors.password ? <p id="password-error" className="text-sm text-destructive">{fieldErrors.password}</p> : null}
             </div>
-            {/* CAPTCHA widget mounts here and supplies captchaToken. */}
-            <Button type="submit" className="w-full" size="lg" disabled={loading}>
+            <Button type="submit" className="h-11 min-h-11 w-full" size="lg" disabled={loading || locked}>
               {loading ? "Signing in..." : "Sign In"}
             </Button>
 
@@ -154,6 +164,11 @@ function SignInForm() {
               </Link>
             </p>
           </form>
+          {failure?.code === "email_not_confirmed" ? (
+            <div className="mt-4 border-t pt-4">
+              <ResendConfirmationForm defaultEmail={email} idPrefix="sign-in-resend" />
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </div>

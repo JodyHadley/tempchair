@@ -9,7 +9,7 @@ export function GoogleSignInButton() {
   return (
     <Button
       variant="outline"
-      className="w-full"
+      className="h-11 min-h-11 w-full"
       size="lg"
       onClick={signInWithGoogle}
     >

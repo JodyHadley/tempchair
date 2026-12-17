@@ -1,25 +1,15 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SIGNUP_EMAIL_COOKIE } from "@/lib/auth/contract";
+import { ResendConfirmationForm } from "@/components/auth/resend-confirmation-form";
 
-function firstParam(value: string | string[] | undefined) {
-  const raw = Array.isArray(value) ? value[0] : value;
-  const trimmed = raw?.trim();
-  return trimmed ? trimmed : undefined;
-}
-
-export default async function CheckEmailPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ email?: string | string[] }>;
-}) {
-  const params = await searchParams;
-  const email = firstParam(params.email);
-  const signInHref = email
-    ? `/sign-in?email=${encodeURIComponent(email)}`
-    : "/sign-in";
+export default async function CheckEmailPage() {
+  const jar = await cookies();
+  const email = jar.get(SIGNUP_EMAIL_COOKIE)?.value;
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md flex-col items-center justify-center px-4 py-16">
@@ -39,19 +29,16 @@ export default async function CheckEmailPage({
           </p>
           <p className="mt-4 text-sm text-muted-foreground">
             It can take a minute to arrive. Check spam if you don&apos;t see it.
-            If you used the wrong address, sign up again with the right one.
           </p>
-          <div className="mt-6 flex flex-col gap-3">
-            <Link
-              href={signInHref}
-              className={cn(buttonVariants({ size: "lg" }), "w-full")}
-            >
-              Go to sign in
-            </Link>
-            <Link href="/sign-up" className="text-sm font-medium text-primary hover:underline">
-              Use a different email
-            </Link>
+          <div className="mt-6">
+            <ResendConfirmationForm idPrefix="check-email" />
           </div>
+          <Link
+            href="/sign-in"
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-4 h-11 min-h-11 w-full")}
+          >
+            Go to sign in
+          </Link>
         </CardContent>
       </Card>
     </div>
