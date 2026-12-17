@@ -59,3 +59,20 @@ npx prisma migrate status
 - If `resolve` is run by mistake, the only effect is a row in `_prisma_migrations`; delete that row to undo. No application data changes.
 - Later migrations (for example the Phase 1 rate-limit table) are applied with
   `npx prisma migrate deploy` after this baseline.
+
+## Production state (Dec 16, 2026)
+
+- Production has **no `_prisma_migrations` table**. Do not create one by hand.
+- `2_test_flags` (the `is_test` columns) was applied to production on Dec 16, 2026 at about 9:20 PM MT
+  through the Supabase MCP `apply_migration` (recorded in `supabase_migrations`, not in Prisma's table).
+  The SQL is idempotent (`ADD COLUMN IF NOT EXISTS`).
+- `1_rate_limits` is **not** applied yet.
+- Before the first `npx prisma migrate deploy` against production, after the backup and an empty drift
+  check, mark both already-present migrations as applied:
+
+```bash
+npx prisma migrate resolve --applied 0_init
+npx prisma migrate resolve --applied 2_test_flags
+npx prisma migrate status   # should list only 1_rate_limits as pending
+npx prisma migrate deploy   # applies 1_rate_limits
+```

@@ -1,8 +1,8 @@
 # Runbook: test data (create, hand over, remove at go-live)
 
-Status: scripts prepared in Phase 1. **Nothing has been run against production.** Creating and
-purging data needs the production database URL and the Supabase service-role key, which are not
-available yet.
+Status: migration 2_test_flags is applied to production and the demo accounts are purged (Dec 16, 2026).
+**Test data has not been created yet**: it needs the Supabase service-role key. The box cannot open raw
+Postgres connections, so production SQL runs through the Supabase MCP instead of DIRECT_URL.
 
 ## Decisions (Jody, Dec 16, 2026)
 

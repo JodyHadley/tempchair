@@ -1,7 +1,9 @@
 # Runbook: demo accounts in production
 
-Status: script prepared in Phase 1. **Nothing has been run against production.** Blocked on
-Supabase credentials. **Decision (Jody, Dec 16, 2026): delete all 6 existing demo accounts.**
+Status: **executed on production Dec 16, 2026 (about 9:20 PM MT), after a full JSON backup**, through the
+Supabase MCP (one DO block in execute_sql, same selection as the script). Removed: 3 worker profiles,
+3 clinic profiles, 10 job postings, 9 applications, 1 message, 8 reviews, 0 credentials, 6 auth users
+(6 identities cascaded). No storage files existed. Directory clinics untouched. **Decision (Jody, Dec 16, 2026): delete all 6 existing demo accounts.**
 They are replaced by new test data; see `docs/runbooks/test-data.md`.
 
 ## The accounts
