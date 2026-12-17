@@ -118,3 +118,16 @@ case-insensitively, confirmed emails only). The value lives in env, not in code.
 ## Accepted risk (approved by Jody, Dec 16, 2026)
 
 `effect` advisory GHSA-7589-6fvf-x4pw (via the Prisma CLI only) is accepted; see `docs/security-notes.md`.
+
+## Leaked-password check (approved by Jody, Dec 16, 2026)
+
+New error code for Frontend, added to `AuthErrorCode` in `src/lib/auth/contract.ts`:
+
+| Code | Where | Meaning | Message |
+|------|-------|---------|---------|
+| `password_pwned` | sign-up (`signUp`), password change and reset (`updatePassword`) | The new password appears in a known data breach | "This password has appeared in a data breach. Please choose a different one." |
+
+`updatePassword({ password })` returns `{ ok: true }` or `AuthFailure`
+(`invalid_input` with `fieldErrors.password`, `password_pwned`, `rate_limited`, `server_error`).
+The dashboard change-password card, `/reset-password` and the sign-up page already show the message.
+See `docs/security-notes.md`.
