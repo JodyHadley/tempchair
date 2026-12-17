@@ -9,6 +9,7 @@ import { getPendingEmail, setPendingEmail } from "@/lib/auth/pending-email";
 import { redirect } from "next/navigation";
 import type { ResendConfirmationResult, SignUpResult } from "@/lib/auth/contract";
 import { EMAIL_RE, textField, validateSignUp } from "@/lib/auth/signup-validation";
+import { isPasswordPwned } from "@/lib/auth/pwned";
 
 function getAdminClient() {
   return createClient(
@@ -72,6 +73,9 @@ export async function signUp(formData: FormData): Promise<SignUpResult> {
     { rule: RULES.signupEmail, value: email },
   ]);
   if (!rl.allowed) return { ok: false, code: "rate_limited", retryAfter: rl.retryAfter };
+
+  // Leaked-password check (HaveIBeenPwned k-anonymity). Fails open if the service is unavailable.
+  if (await isPasswordPwned(password)) return { ok: false, code: "password_pwned" };
 
   const supabase = getAdminClient();
   const profileId = crypto.randomUUID();

@@ -34,6 +34,9 @@ function fieldMessage(failure: AuthFailure | null) {
   if (failure.code === "email_not_confirmed") {
     return "Confirm your email before continuing. We can send the link again.";
   }
+  if (failure.code === "password_pwned") {
+    return "This password has appeared in a data breach. Please choose a different one.";
+  }
   if (failure.code === "server_error") return "Something went wrong, please try again.";
   return "Something went wrong, please try again.";
 }

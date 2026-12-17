@@ -13,7 +13,8 @@ export type AuthErrorCode =
   | "invalid_input"
   | "email_not_confirmed"
   | "invalid_credentials"
-  | "server_error";
+  | "server_error"
+  | "password_pwned";
 
 export type AuthFailure = {
   ok: false;
