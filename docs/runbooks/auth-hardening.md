@@ -104,8 +104,17 @@ No Upstash account or keys are needed.
 See the PR description. In short: backup -> baseline `0_init` -> `prisma migrate deploy`
 (`1_rate_limits`, `2_test_flags`) -> env vars and Supabase template -> deploy -> purge demo accounts.
 
+### Confirm before admin (approved by Jody, Dec 16, 2026)
+
+Admin requires a confirmed Supabase auth email (`email_confirmed_at`), in addition to `ADMIN_EMAILS`
+or `app_metadata.isAdmin`. Unknown confirmation status means not admin. See `docs/security-notes.md`.
+
 ## Admin email
 
 Decision (Jody, Dec 16, 2026): the admin account is `jody@tempchair.com`. Set
 `ADMIN_EMAILS=jody@tempchair.com` in Vercel Production (comma-separated list, matched
 case-insensitively, confirmed emails only). The value lives in env, not in code.
+
+## Accepted risk (approved by Jody, Dec 16, 2026)
+
+`effect` advisory GHSA-7589-6fvf-x4pw (via the Prisma CLI only) is accepted; see `docs/security-notes.md`.
