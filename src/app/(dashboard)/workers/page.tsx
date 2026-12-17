@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { getAllWorkers } from "@/lib/db/queries";
 import { WorkersDirectory } from "@/components/jobs/workers-directory";
 import { createMetadata } from "@/lib/seo";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = createMetadata({
   title: "Find Dental Professionals",
@@ -24,15 +24,13 @@ export default async function WorkersPage() {
     label: "List Your Profile",
   };
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user?.user_metadata?.role === "clinic") {
+    // Role comes from the server session (Prisma row keyed by authUserId), not user_metadata.
+    const session = await getSessionUser();
+    if (session?.role === "clinic") {
       cta = { href: "/dashboard?post=1", label: "Post a Position" };
-    } else if (user?.user_metadata?.role === "worker") {
+    } else if (session?.role === "worker" || session?.isAdmin) {
       cta = { href: "/dashboard", label: "Your Dashboard" };
-    } else if (!user) {
+    } else if (!session) {
       cta = { href: "/sign-up?role=clinic", label: "Hire Professionals" };
     }
   } catch {

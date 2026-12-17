@@ -5,7 +5,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getOpenJobs } from "@/lib/db/queries";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { JobsPageClient } from "@/components/jobs/jobs-page-client";
 import { createMetadata } from "@/lib/seo";
@@ -31,25 +31,24 @@ export default async function JobsPage() {
   let userRole: "worker" | "clinic" | null = null;
 
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user?.user_metadata?.role === "worker" && user.user_metadata?.profileId) {
+    // Role and profile come from the server session (Prisma row keyed by authUserId),
+    // never from user-editable user_metadata.
+    const session = await getSessionUser();
+    if (session?.role === "worker" && session.profileId) {
       userRole = "worker";
       const [apps, worker] = await Promise.all([
         prisma.application.findMany({
-          where: { workerId: user.user_metadata.profileId },
+          where: { workerId: session.profileId },
           select: { jobId: true, status: true },
         }),
         prisma.workerProfile.findUnique({
-          where: { id: user.user_metadata.profileId },
+          where: { id: session.profileId },
           select: { specialty: true },
         }),
       ]);
       workerApplications = apps;
       workerSpecialty = worker?.specialty ?? null;
-    } else if (user?.user_metadata?.role === "clinic") {
+    } else if (session?.role === "clinic") {
       userRole = "clinic";
     }
   } catch {

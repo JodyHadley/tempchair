@@ -7,6 +7,7 @@ import type { User } from "@supabase/supabase-js";
 import { signInWithPassword as serverSignIn } from "@/lib/db/auth-actions";
 import { signInErrorMessage } from "@/lib/auth/error-messages";
 import type { AuthErrorCode } from "@/lib/auth/action-result";
+import { getClientSession, type ClientSession } from "@/lib/auth/client-session-actions";
 
 export interface AuthUser {
   id: string;
@@ -30,29 +31,31 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function toAuthUser(supaUser: User): AuthUser | null {
-  const meta = supaUser.user_metadata;
-  // Admin users don't need a profileId.
-  // UI hint only: app_metadata is server-controlled. user_metadata is user-editable and is
-  // not trusted. Admins granted only via ADMIN_EMAILS are routed to /admin by the server
-  // (dashboard layout). Real authorization always happens server-side in requireAdmin().
-  if (supaUser.app_metadata?.isAdmin === true) {
+/**
+ * Map the server-resolved session to the client AuthUser. Role, profile id and admin
+ * status come from the server (Prisma row keyed by the verified auth user id, and
+ * ADMIN_EMAILS / app_metadata for admin), never from user-editable user_metadata.
+ * Returns null when signed in without a profile (needs profile setup).
+ */
+function toAuthUser(supaUser: User, session: ClientSession): AuthUser | null {
+  if (!session.signedIn) return null;
+  if (session.isAdmin) {
     return {
       id: supaUser.id,
       role: "admin",
       email: supaUser.email ?? "",
-      name: meta.name ?? supaUser.email ?? "",
-      initials: meta.initials ?? "",
+      name: session.name ?? supaUser.email ?? "",
+      initials: session.initials ?? "",
       authUserId: supaUser.id,
     };
   }
-  if (!meta?.role || !meta?.profileId) return null;
+  if ((session.role !== "worker" && session.role !== "clinic") || !session.profileId) return null;
   return {
-    id: meta.profileId,
-    role: meta.role,
+    id: session.profileId,
+    role: session.role,
     email: supaUser.email ?? "",
-    name: meta.name ?? supaUser.email ?? "",
-    initials: meta.initials ?? "",
+    name: session.name ?? supaUser.email ?? "",
+    initials: session.initials ?? "",
     authUserId: supaUser.id,
   };
 }
@@ -66,9 +69,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user: supaUser } }) => {
+    supabase.auth.getUser().then(async ({ data: { user: supaUser } }) => {
       if (supaUser) {
-        const authUser = toAuthUser(supaUser);
+        const authUser = toAuthUser(supaUser, await getClientSession());
         if (authUser) {
           setUser(authUser);
         } else {
@@ -81,9 +84,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      async (_event, session) => {
         if (session?.user) {
-          const authUser = toAuthUser(session.user);
+          const authUser = toAuthUser(session.user, await getClientSession());
           if (authUser) {
             setUser(authUser);
             setNeedsProfile(false);
@@ -116,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const { data } = await supabase.auth.getUser();
       if (data.user) {
-        setUser(toAuthUser(data.user));
+        setUser(toAuthUser(data.user, await getClientSession()));
       }
       return { success: true };
     },
