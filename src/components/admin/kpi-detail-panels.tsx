@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,8 +18,39 @@ import {
 } from "@/lib/db/admin-kpi-actions";
 
 type Panel = "signups" | "jobs" | "applications" | "revenue" | "engagement" | null;
+type PanelId = Exclude<Panel, null>;
+type SignupDetails = Awaited<ReturnType<typeof getSignupDetails>>;
+type JobDetails = Awaited<ReturnType<typeof getJobDetails>>;
+type ApplicationDetails = Awaited<ReturnType<typeof getApplicationDetails>>;
+type RevenueDetails = Awaited<ReturnType<typeof getRevenueDetails>>;
+type EngagementDetails = Awaited<ReturnType<typeof getEngagementDetails>>;
 
-export function KpiDetailPanels({ metrics }: { metrics: any }) {
+type KpiMetrics = {
+  totalWorkers: number;
+  recentWorkers: number;
+  claimedClinics: number;
+  recentClinics: number;
+  openJobs: number;
+  totalJobs: number;
+  pendingApplications: number;
+  totalApplications: number;
+  revenueTotal: number;
+  revenue30d: number;
+  premiumSubscribers: number;
+  totalMessages: number;
+  totalReviews: number;
+  totalCredentials: number;
+  totalClinics: number;
+};
+
+type DetailState =
+  | { panel: "signups"; data: SignupDetails }
+  | { panel: "jobs"; data: JobDetails }
+  | { panel: "applications"; data: ApplicationDetails }
+  | { panel: "revenue"; data: RevenueDetails }
+  | { panel: "engagement"; data: EngagementDetails };
+
+export function KpiDetailPanels({ metrics }: { metrics: KpiMetrics }) {
   const [activePanel, setActivePanel] = useState<Panel>(null);
 
   function toggle(panel: Panel) {
@@ -54,7 +86,7 @@ export function KpiDetailPanels({ metrics }: { metrics: any }) {
 }
 
 function KpiCard({ icon: Icon, value, label, sub, active, onClick }: {
-  icon: any; value: string | number; label: string; sub?: string; active: boolean; onClick: () => void;
+  icon: LucideIcon; value: string | number; label: string; sub?: string; active: boolean; onClick: () => void;
 }) {
   return (
     <Card
@@ -73,7 +105,7 @@ function KpiCard({ icon: Icon, value, label, sub, active, onClick }: {
 }
 
 function MiniKpi({ icon: Icon, value, label, active, onClick }: {
-  icon: any; value: number; label: string; active: boolean; onClick: () => void;
+  icon: LucideIcon; value: number; label: string; active: boolean; onClick: () => void;
 }) {
   return (
     <Card
@@ -91,26 +123,41 @@ function MiniKpi({ icon: Icon, value, label, active, onClick }: {
   );
 }
 
-function DetailPanel({ panel, onClose }: { panel: Panel; onClose: () => void }) {
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<any>(null);
+function DetailPanel({ panel, onClose }: { panel: PanelId; onClose: () => void }) {
+  const [state, setState] = useState<DetailState | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    const fetch = async () => {
+    let cancelled = false;
+    async function load() {
+      let next: DetailState;
       switch (panel) {
-        case "signups": setData(await getSignupDetails()); break;
-        case "jobs": setData(await getJobDetails()); break;
-        case "applications": setData(await getApplicationDetails()); break;
-        case "revenue": setData(await getRevenueDetails()); break;
-        case "engagement": setData(await getEngagementDetails()); break;
+        case "signups":
+          next = { panel, data: await getSignupDetails() };
+          break;
+        case "jobs":
+          next = { panel, data: await getJobDetails() };
+          break;
+        case "applications":
+          next = { panel, data: await getApplicationDetails() };
+          break;
+        case "revenue":
+          next = { panel, data: await getRevenueDetails() };
+          break;
+        case "engagement":
+          next = { panel, data: await getEngagementDetails() };
+          break;
       }
-      setLoading(false);
+      if (!cancelled) setState(next);
+    }
+    load();
+    return () => {
+      cancelled = true;
     };
-    fetch();
   }, [panel]);
 
-  const titles: Record<string, string> = {
+  const ready = state?.panel === panel ? state : null;
+
+  const titles: Record<PanelId, string> = {
     signups: "Users & Signups",
     jobs: "Job Postings",
     applications: "Applications",
@@ -121,43 +168,50 @@ function DetailPanel({ panel, onClose }: { panel: Panel; onClose: () => void }) 
   return (
     <Card className="border-primary/20">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
-        <CardTitle className="text-base">{titles[panel!]}</CardTitle>
+        <CardTitle className="text-base">{titles[panel]}</CardTitle>
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
           <X className="h-4 w-4" />
         </Button>
       </CardHeader>
       <CardContent>
-        {loading ? (
+        {!ready ? (
           <div className="animate-pulse space-y-3">
             <div className="h-6 w-48 bg-muted rounded" />
             <div className="h-32 bg-muted rounded" />
           </div>
-        ) : panel === "signups" ? (
-          <SignupDetail data={data} />
-        ) : panel === "jobs" ? (
-          <JobDetail data={data} />
-        ) : panel === "applications" ? (
-          <ApplicationDetail data={data} />
-        ) : panel === "revenue" ? (
-          <RevenueDetail data={data} />
-        ) : panel === "engagement" ? (
-          <EngagementDetail data={data} />
-        ) : null}
+        ) : (
+          renderDetail(ready)
+        )}
       </CardContent>
     </Card>
   );
 }
 
-function SignupDetail({ data }: { data: any }) {
+function renderDetail(detail: DetailState) {
+  switch (detail.panel) {
+    case "signups":
+      return <SignupDetail data={detail.data} />;
+    case "jobs":
+      return <JobDetail data={detail.data} />;
+    case "applications":
+      return <ApplicationDetail data={detail.data} />;
+    case "revenue":
+      return <RevenueDetail data={detail.data} />;
+    case "engagement":
+      return <EngagementDetail data={detail.data} />;
+  }
+}
+
+function SignupDetail({ data }: { data: SignupDetails }) {
   return (
     <div className="space-y-4">
       {/* 30-day sparkline */}
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Daily Signups (Last 30 Days)</p>
         <div className="flex items-end gap-0.5 h-16">
-          {data.dailySignups.map((day: any, i: number) => {
+          {data.dailySignups.map((day, i: number) => {
             const total = day.workers + day.clinics;
-            const maxVal = Math.max(...data.dailySignups.map((d: any) => d.workers + d.clinics), 1);
+            const maxVal = Math.max(...data.dailySignups.map((d) => d.workers + d.clinics), 1);
             const height = total > 0 ? Math.max((total / maxVal) * 100, 10) : 2;
             return (
               <div key={i} className="flex-1 flex flex-col items-center gap-0.5" title={`${day.date}: ${total} signups`}>
@@ -176,7 +230,7 @@ function SignupDetail({ data }: { data: any }) {
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Workers ({data.totalWorkers})</p>
         <div className="max-h-48 overflow-y-auto space-y-1">
-          {data.workers.slice(0, 20).map((w: any) => (
+          {data.workers.slice(0, 20).map((w) => (
             <div key={w.id} className="flex items-center justify-between text-xs border-b pb-1">
               <span>{w.firstName} {w.lastName} <span className="text-muted-foreground">— {w.specialty}</span></span>
               <span className="text-muted-foreground">{new Date(w.createdAt).toLocaleDateString()}</span>
@@ -189,7 +243,7 @@ function SignupDetail({ data }: { data: any }) {
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Clinics ({data.totalClinics})</p>
         <div className="max-h-48 overflow-y-auto space-y-1">
-          {data.clinics.slice(0, 20).map((c: any) => (
+          {data.clinics.slice(0, 20).map((c) => (
             <div key={c.id} className="flex items-center justify-between text-xs border-b pb-1">
               <span>{c.name} {c.premiumTier && <Badge variant="default" className="text-[8px] ml-1">Premium</Badge>}</span>
               <span className="text-muted-foreground">{new Date(c.createdAt).toLocaleDateString()}</span>
@@ -201,7 +255,7 @@ function SignupDetail({ data }: { data: any }) {
   );
 }
 
-function JobDetail({ data }: { data: any }) {
+function JobDetail({ data }: { data: JobDetails }) {
   return (
     <div className="space-y-4">
       {/* Status breakdown */}
@@ -228,7 +282,7 @@ function JobDetail({ data }: { data: any }) {
 
       {/* Job list */}
       <div className="max-h-64 overflow-y-auto space-y-1">
-        {data.jobs.slice(0, 30).map((j: any) => (
+        {data.jobs.slice(0, 30).map((j) => (
           <div key={j.id} className="flex items-center justify-between text-xs border-b pb-1">
             <div>
               <span className="font-medium">{j.title}</span>
@@ -245,7 +299,7 @@ function JobDetail({ data }: { data: any }) {
   );
 }
 
-function ApplicationDetail({ data }: { data: any }) {
+function ApplicationDetail({ data }: { data: ApplicationDetails }) {
   return (
     <div className="space-y-4">
       {/* Pipeline */}
@@ -272,7 +326,7 @@ function ApplicationDetail({ data }: { data: any }) {
 
       {/* Application list */}
       <div className="max-h-64 overflow-y-auto space-y-1">
-        {data.applications.slice(0, 30).map((a: any) => (
+        {data.applications.slice(0, 30).map((a) => (
           <div key={a.id} className="flex items-center justify-between text-xs border-b pb-1">
             <div>
               <span className="font-medium">{a.worker.firstName} {a.worker.lastName}</span>
@@ -286,7 +340,7 @@ function ApplicationDetail({ data }: { data: any }) {
   );
 }
 
-function RevenueDetail({ data }: { data: any }) {
+function RevenueDetail({ data }: { data: RevenueDetails }) {
   return (
     <div className="space-y-4">
       {/* Revenue breakdown */}
@@ -309,7 +363,7 @@ function RevenueDetail({ data }: { data: any }) {
       {data.monthlyRevenue.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Monthly Revenue</p>
-          {data.monthlyRevenue.map((m: any) => (
+          {data.monthlyRevenue.map((m) => (
             <div key={m.month} className="flex items-center justify-between text-xs border-b pb-1 mb-1">
               <span>{m.month}</span>
               <span className="font-bold">${(m.amount / 100).toFixed(2)}</span>
@@ -322,7 +376,7 @@ function RevenueDetail({ data }: { data: any }) {
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">All Transactions</p>
         <div className="max-h-48 overflow-y-auto space-y-1">
-          {data.payments.map((p: any) => (
+          {data.payments.map((p) => (
             <div key={p.id} className="flex items-center justify-between text-xs border-b pb-1">
               <div>
                 <span>{p.description}</span>
@@ -341,7 +395,7 @@ function RevenueDetail({ data }: { data: any }) {
   );
 }
 
-function EngagementDetail({ data }: { data: any }) {
+function EngagementDetail({ data }: { data: EngagementDetails }) {
   return (
     <div className="space-y-4">
       {/* Summary */}
@@ -368,7 +422,7 @@ function EngagementDetail({ data }: { data: any }) {
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent Messages</p>
         <div className="max-h-40 overflow-y-auto space-y-1">
-          {data.messages.slice(0, 15).map((m: any) => (
+          {data.messages.slice(0, 15).map((m) => (
             <div key={m.id} className="flex items-center justify-between text-xs border-b pb-1">
               <div className="truncate flex-1 mr-2">
                 <span className="font-medium">{m.senderName}</span>
@@ -385,7 +439,7 @@ function EngagementDetail({ data }: { data: any }) {
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent Reviews</p>
         <div className="max-h-40 overflow-y-auto space-y-1">
-          {data.reviews.slice(0, 15).map((r: any) => (
+          {data.reviews.slice(0, 15).map((r) => (
             <div key={r.id} className="flex items-center justify-between text-xs border-b pb-1">
               <div className="truncate flex-1 mr-2">
                 <span className="font-medium">{r.fromName}</span>

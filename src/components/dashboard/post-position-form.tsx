@@ -41,14 +41,15 @@ export function PostPositionForm({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [now] = useState(() => Date.now());
 
   function getDaysInfo() {
     if (!startDate || !endDate) return null;
     const end = new Date(endDate);
-    const thirtyDays = new Date();
+    const thirtyDays = new Date(now);
     thirtyDays.setDate(thirtyDays.getDate() + 30);
     const expiresAt = end < thirtyDays ? end : thirtyDays;
-    const daysLeft = Math.ceil((expiresAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    const daysLeft = Math.ceil((expiresAt.getTime() - now) / (1000 * 60 * 60 * 24));
     return daysLeft;
   }
 

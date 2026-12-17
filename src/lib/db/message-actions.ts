@@ -81,7 +81,7 @@ export async function sendMessage(data: {
 
     try {
       let recipientEmail: string | null = null;
-      let jobTitle = app.job?.title || "a position";
+      const jobTitle = app.job?.title || "a position";
 
       if (session.role === "worker") {
         const clinic = await prisma.clinicProfile.findUnique({

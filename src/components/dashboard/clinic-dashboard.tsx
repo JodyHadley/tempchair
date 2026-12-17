@@ -78,39 +78,65 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
   const [editing, setEditing] = useState(false);
   const [reviewingApp, setReviewingApp] = useState<string | null>(null);
   const [editingReview, setEditingReview] = useState<string | null>(null);
-  const [showPostForm, setShowPostForm] = useState(false);
   const [editingJob, setEditingJob] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("overview");
   const [reviewView, setReviewView] = useState<"received" | "given">("received");
+  const postRequested = searchParams.get("post") === "1";
+  const tabParam = searchParams.get("tab");
+  const payment = searchParams.get("payment");
+  const urlTab = postRequested
+    ? "positions"
+    : tabParam === "messages" ||
+        tabParam === "applications" ||
+        tabParam === "positions" ||
+        tabParam === "billing"
+      ? tabParam
+      : payment === "premium_success"
+        ? "billing"
+        : null;
+  const [activeTab, setActiveTab] = useState(urlTab ?? "overview");
+  const [showPostForm, setShowPostForm] = useState(postRequested);
+  const [urlSnapshot, setUrlSnapshot] = useState({
+    postRequested,
+    urlTab,
+    payment,
+  });
+
+  if (
+    urlSnapshot.postRequested !== postRequested ||
+    urlSnapshot.urlTab !== urlTab ||
+    urlSnapshot.payment !== payment
+  ) {
+    setUrlSnapshot({ postRequested, urlTab, payment });
+    if (urlTab) setActiveTab(urlTab);
+    if (postRequested) setShowPostForm(true);
+  }
 
   useEffect(() => {
-    if (searchParams.get("post") === "1") {
-      setActiveTab("positions");
-      setShowPostForm(true);
-      router.replace("/dashboard", { scroll: false });
-    }
-    const tab = searchParams.get("tab");
-    if (tab === "messages" || tab === "applications" || tab === "positions" || tab === "billing") {
-      setActiveTab(tab);
-    }
-    const payment = searchParams.get("payment");
     if (payment === "success") {
       toast.success("Payment successful", {
         description: "You can post your position now.",
       });
       router.replace("/dashboard?post=1", { scroll: false });
-    } else if (payment === "premium_success") {
+      return;
+    }
+    if (payment === "premium_success") {
       toast.success("Welcome to Premium", {
         description: "Unlimited postings and market insights are unlocked.",
       });
       router.replace("/dashboard?tab=billing", { scroll: false });
-    } else if (payment === "cancelled") {
+      return;
+    }
+    if (payment === "cancelled") {
       toast.message("Checkout cancelled", {
         description: "No charge was made.",
       });
       router.replace("/dashboard", { scroll: false });
+      return;
     }
-  }, [searchParams, router]);
+    if (postRequested) {
+      router.replace("/dashboard", { scroll: false });
+    }
+  }, [payment, postRequested, router]);
 
   if (!clinic) return null;
 

@@ -36,7 +36,16 @@ interface AdminDataTableProps<T> {
   actions?: (item: T) => React.ReactNode;
 }
 
-export function AdminDataTable<T extends Record<string, any>>({
+function readPath(source: unknown, path: string): unknown {
+  return path.split(".").reduce<unknown>((current, key) => {
+    if (current !== null && typeof current === "object" && key in current) {
+      return (current as Record<string, unknown>)[key];
+    }
+    return undefined;
+  }, source);
+}
+
+export function AdminDataTable<T extends object>({
   data,
   columns,
   filters = [],
@@ -60,7 +69,7 @@ export function AdminDataTable<T extends Record<string, any>>({
       const q = search.toLowerCase();
       result = result.filter((item) =>
         searchKeys.some((key) => {
-          const val = key.split(".").reduce((obj, k) => obj?.[k], item as any);
+          const val = readPath(item, key);
           return val && String(val).toLowerCase().includes(q);
         }),
       );
@@ -70,7 +79,7 @@ export function AdminDataTable<T extends Record<string, any>>({
     for (const [key, value] of Object.entries(filterValues)) {
       if (value && value !== "__all__") {
         result = result.filter((item) => {
-          const val = key.split(".").reduce((obj, k) => obj?.[k], item as any);
+          const val = readPath(item, key);
           return String(val) === value;
         });
       }
@@ -79,8 +88,8 @@ export function AdminDataTable<T extends Record<string, any>>({
     // Sort
     if (sortKey) {
       result.sort((a, b) => {
-        const aVal = sortKey.split(".").reduce((obj, k) => obj?.[k], a as any);
-        const bVal = sortKey.split(".").reduce((obj, k) => obj?.[k], b as any);
+        const aVal = readPath(a, sortKey);
+        const bVal = readPath(b, sortKey);
         if (aVal == null) return 1;
         if (bVal == null) return -1;
         if (typeof aVal === "number" && typeof bVal === "number") {

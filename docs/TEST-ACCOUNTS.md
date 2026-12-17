@@ -1,8 +1,10 @@
 # Test / demo accounts (keep until development is done)
 
-Source of truth: `prisma/seed.ts` and the Demo Accounts panel on `/sign-in`.
+Source of truth: `prisma/seed.ts` (Supabase Auth users and app profiles) and this document. Backend owns the seed data and the live database rows.
 
-**Password for all fake users:** `password`
+The Demo Accounts panel was removed from `/sign-in` (`src/app/(auth)/sign-in/page.tsx`) in Phase 1 frontend hardening. Those emails and the shared password no longer ship in the client bundle. Do not put them back in client code.
+
+**Password for all fake users:** `password` (seed and this doc only)
 
 Do **not** delete these until development/testing is finished. When ready to purge, remove Supabase Auth users **and** app profiles (jobs, applications, reviews, messages) — see checklist at the bottom.
 
@@ -62,7 +64,7 @@ Review IDs: `e0000000-0000-0000-0000-000000000001` … `007`
 1. Delete related **reviews**, **applications**, **messages**, **credentials**, then **job_postings** for the 3 claimed clinics.
 2. Delete the 3 **worker_profiles** and 3 **claimed clinic_profiles**.
 3. Delete the 6 **Supabase Auth** users (`@test.com`).
-4. Remove the Demo Accounts UI from `src/app/(auth)/sign-in/page.tsx` if still present.
+4. The Demo Accounts UI on `/sign-in` has already been removed. Do not restore it.
 5. Prefer a dedicated purge script — **do not** re-run `npm run seed` on production (seed currently `deleteMany`s all workers/clinics first).
 
 Last verified present in production DB: 2026-07-08.

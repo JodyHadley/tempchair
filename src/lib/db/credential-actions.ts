@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "./prisma";
+import { CredentialType } from "@/generated/prisma/client";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -58,10 +59,14 @@ export async function addCredential(data: {
   try {
     await requireWorker(data.workerId);
 
+    if (!(Object.values(CredentialType) as string[]).includes(data.type)) {
+      return { success: false as const, error: "Invalid credential type." };
+    }
+
     await prisma.credential.create({
       data: {
         workerId: data.workerId,
-        type: data.type as any,
+        type: data.type as CredentialType,
         name: data.name,
         number: data.number || null,
         issuedBy: data.issuedBy || null,

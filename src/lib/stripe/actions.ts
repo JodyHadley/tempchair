@@ -182,11 +182,17 @@ export async function getClinicBillingData(clinicId: string) {
         limit: 1,
       });
       if (subs.data.length > 0) {
-        const sub = subs.data[0] as any;
+        const sub = subs.data[0];
+        const legacyPeriodEnd =
+          "current_period_end" in sub &&
+          typeof (sub as { current_period_end?: unknown }).current_period_end === "number"
+            ? (sub as { current_period_end: number }).current_period_end
+            : undefined;
+        const periodEnd = legacyPeriodEnd ?? sub.items.data[0]?.current_period_end ?? 0;
         subscription = {
           id: sub.id,
           status: sub.status,
-          currentPeriodEnd: new Date((sub.current_period_end || 0) * 1000).toLocaleDateString(
+          currentPeriodEnd: new Date(periodEnd * 1000).toLocaleDateString(
             "en-US",
             { month: "short", day: "numeric", year: "numeric" },
           ),
