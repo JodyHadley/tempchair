@@ -34,3 +34,12 @@ export type ResendConfirmationResult =
   | { ok: true }
   | { ok: false; code: "rate_limited"; retryAfter?: number }
   | { ok: false; code: "captcha_failed" };
+
+/** Lifetime of SIGNUP_EMAIL_COOKIE, in seconds (30 minutes). */
+export const SIGNUP_EMAIL_COOKIE_MAX_AGE = 60 * 30;
+
+/** Sign-up redirects to /sign-up/check-email on success, so it only ever returns a failure. */
+export type SignUpResult = AuthFailure;
+
+/** Error codes the confirm route can put on /auth/confirm/error?code=... */
+export type ConfirmErrorCode = "missing" | "expired" | "invalid";

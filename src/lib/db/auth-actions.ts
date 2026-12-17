@@ -3,12 +3,12 @@
 import { prisma } from "./prisma";
 import { createClient } from "@supabase/supabase-js";
 import { requireSession } from "@/lib/auth/session";
-import { isAdminUser } from "@/lib/auth/admin";
-import { createClient as createServerSupabase } from "@/lib/supabase/server";
 import { getClientIp, limitAll, RULES } from "@/lib/security/rate-limit";
 import { verifyTurnstileFromForm } from "@/lib/security/turnstile";
-import { clearPendingEmail, getPendingEmail, setPendingEmail } from "@/lib/auth/pending-email";
-import type { AuthActionResult } from "@/lib/auth/action-result";
+import { getPendingEmail, setPendingEmail } from "@/lib/auth/pending-email";
+import { redirect } from "next/navigation";
+import type { ResendConfirmationResult, SignUpResult } from "@/lib/auth/contract";
+import { EMAIL_RE, textField, validateSignUp } from "@/lib/auth/signup-validation";
 
 function getAdminClient() {
   return createClient(
@@ -17,23 +17,14 @@ function getAdminClient() {
   );
 }
 
-// ── Email/password sign-up, sign-in, resend (Phase 1) ───────
+// ── Email/password sign-up and confirmation resend (Phase 1) ─
 //
-// Contract (shared with frontend):
+// Contract: src/lib/auth/contract.ts
 // - Sign-up and resend read the Turnstile token from FormData field "cf-turnstile-response".
-// - Failures: { ok: false, code, retryAfter? } with codes captcha_failed, rate_limited
-//   (retryAfter in seconds), invalid_input, email_not_confirmed (sign-in).
-// - A sign-up for an email that already exists returns { ok: true } and goes to the same
-//   check-email page, so the form cannot be used to discover registered emails.
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const SPECIALTIES = ["Hygienist", "Assistant", "Dentist"] as const;
-type Specialty = (typeof SPECIALTIES)[number];
-
-function field(formData: FormData, name: string): string {
-  const v = formData.get(name);
-  return typeof v === "string" ? v.trim() : "";
-}
+// - Failures: AuthFailure { ok: false, code, retryAfter?, fieldErrors? }.
+// - Sign-up success (and sign-up for an email that already exists) sets
+//   SIGNUP_EMAIL_COOKIE and redirects to /sign-up/check-email, so the form cannot be
+//   used to discover registered emails.
 
 function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || "https://tempchair.com").replace(/\/$/, "");
@@ -63,62 +54,18 @@ async function findAuthUserByEmail(email: string) {
  * Uses the service-role admin API with email_confirm: false, then asks Supabase to send
  * its "Confirm signup" email via auth.resend(). The profile row is created right away;
  * the account simply cannot sign in until the email is confirmed.
+ *
+ * On success, redirects to /sign-up/check-email (throws the Next.js redirect).
  */
-export async function signUpWithEmail(formData: FormData): Promise<AuthActionResult> {
+export async function signUp(formData: FormData): Promise<SignUpResult> {
   const ip = await getClientIp();
 
   const captcha = await verifyTurnstileFromForm(formData, ip);
   if (captcha === "failed") return { ok: false, code: "captcha_failed" };
 
-  const role = field(formData, "role");
-  const email = field(formData, "email").toLowerCase();
-  const passwordRaw = formData.get("password");
-  const password = typeof passwordRaw === "string" ? passwordRaw : "";
-
-  if (role !== "worker" && role !== "clinic") return { ok: false, code: "invalid_input" };
-  if (!EMAIL_RE.test(email) || email.length > 254) return { ok: false, code: "invalid_input" };
-  if (password.length < 8 || password.length > 128) return { ok: false, code: "invalid_input" };
-
-  let profileData:
-    | { role: "worker"; firstName: string; lastName: string; specialty: Specialty; name: string; initials: string }
-    | { role: "clinic"; clinicName: string; contactName: string; name: string; initials: string };
-
-  if (role === "worker") {
-    const firstName = field(formData, "firstName");
-    const lastName = field(formData, "lastName");
-    const specialty = field(formData, "specialty") || "Hygienist";
-    if (!firstName || !lastName || firstName.length > 100 || lastName.length > 100) {
-      return { ok: false, code: "invalid_input" };
-    }
-    if (!(SPECIALTIES as readonly string[]).includes(specialty)) return { ok: false, code: "invalid_input" };
-    profileData = {
-      role: "worker",
-      firstName,
-      lastName,
-      specialty: specialty as Specialty,
-      name: `${firstName} ${lastName}`,
-      initials: (firstName[0] + lastName[0]).toUpperCase(),
-    };
-  } else {
-    const clinicName = field(formData, "clinicName");
-    const contactName = field(formData, "contactName");
-    if (!clinicName || !contactName || clinicName.length > 200 || contactName.length > 200) {
-      return { ok: false, code: "invalid_input" };
-    }
-    profileData = {
-      role: "clinic",
-      clinicName,
-      contactName,
-      name: clinicName,
-      initials:
-        clinicName
-          .split(" ")
-          .map((w) => w[0])
-          .join("")
-          .slice(0, 2)
-          .toUpperCase() || "??",
-    };
-  }
+  const valid = validateSignUp(formData);
+  if (!valid.ok) return { ok: false, code: "invalid_input", fieldErrors: valid.fieldErrors };
+  const { email, password, profile: profileData } = valid;
 
   const rl = await limitAll([
     { rule: RULES.signupIp, value: ip },
@@ -157,7 +104,7 @@ export async function signUpWithEmail(formData: FormData): Promise<AuthActionRes
         console.error("Existing-account resend check failed:", err instanceof Error ? err.message : err);
       }
       await setPendingEmail(email);
-      return { ok: true, redirectTo: "/sign-up/check-email" };
+      redirect("/sign-up/check-email");
     }
     console.error("Sign-up createUser error:", authError.message);
     return { ok: false, code: "server_error" };
@@ -212,7 +159,7 @@ export async function signUpWithEmail(formData: FormData): Promise<AuthActionRes
   const { error: sendError } = await supabase.auth.resend({
     type: "signup",
     email,
-    options: { emailRedirectTo: `${siteUrl()}/auth/confirm` },
+    options: { emailRedirectTo: siteUrl() + "/auth/confirm" },
   });
   if (sendError) {
     console.error("Confirmation email send failed:", sendError.message);
@@ -220,25 +167,32 @@ export async function signUpWithEmail(formData: FormData): Promise<AuthActionRes
   }
 
   await setPendingEmail(email);
-  return { ok: true, redirectTo: "/sign-up/check-email" };
+  redirect("/sign-up/check-email");
 }
 
 /**
- * Resend the confirmation email for the address in the pending-email cookie.
- * FormData: cf-turnstile-response. Always returns { ok: true } unless the CAPTCHA fails,
- * so it cannot be used to probe accounts. Limited to 1 per 60s per email, plus per IP.
+ * Resend the confirmation email.
+ * Email: from the form field "email" when present (confirm-error and sign-in forms),
+ * otherwise from SIGNUP_EMAIL_COOKIE (/sign-up/check-email).
+ * FormData: email?, cf-turnstile-response.
+ * Returns { ok: true } unless the CAPTCHA fails or the request is rate-limited
+ * (1 per 60s per email, plus per IP). Neither outcome reveals whether the account exists.
  */
-export async function resendConfirmation(formData: FormData): Promise<AuthActionResult> {
+export async function resendConfirmation(formData: FormData): Promise<ResendConfirmationResult> {
   const ip = await getClientIp();
   const captcha = await verifyTurnstileFromForm(formData, ip);
   if (captcha === "failed") return { ok: false, code: "captcha_failed" };
 
-  const email = await getPendingEmail();
+  const formEmail = textField(formData, "email").toLowerCase();
+  const email = formEmail || (await getPendingEmail());
+
   const rl = await limitAll([
     { rule: RULES.resendIp, value: ip },
     ...(email ? [{ rule: RULES.resendEmail, value: email }] : []),
   ]);
-  if (!rl.allowed || !email) return { ok: true };
+  if (!rl.allowed) return { ok: false, code: "rate_limited", retryAfter: rl.retryAfter };
+
+  if (!email || !EMAIL_RE.test(email) || email.length > 254) return { ok: true };
 
   try {
     const supabase = getAdminClient();
@@ -251,35 +205,6 @@ export async function resendConfirmation(formData: FormData): Promise<AuthAction
     console.error("Resend confirmation error:", err instanceof Error ? err.message : err);
   }
   return { ok: true };
-}
-
-/**
- * Server-side email/password sign-in with per-IP and per-email rate limiting.
- * FormData: email, password. Sets the Supabase session cookies on success.
- */
-export async function signInWithPassword(formData: FormData): Promise<AuthActionResult> {
-  const email = field(formData, "email").toLowerCase();
-  const passwordRaw = formData.get("password");
-  const password = typeof passwordRaw === "string" ? passwordRaw : "";
-  if (!email || !password) return { ok: false, code: "invalid_input" };
-
-  const ip = await getClientIp();
-  const rl = await limitAll([
-    { rule: RULES.loginIp, value: ip },
-    { rule: RULES.loginEmail, value: email },
-  ]);
-  if (!rl.allowed) return { ok: false, code: "rate_limited", retryAfter: rl.retryAfter };
-
-  const supabase = await createServerSupabase();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) {
-    if (error.code === "email_not_confirmed") return { ok: false, code: "email_not_confirmed" };
-    return { ok: false, code: "invalid_credentials" };
-  }
-
-  await clearPendingEmail();
-  const isAdmin = data.user ? isAdminUser(data.user) : false;
-  return { ok: true, redirectTo: isAdmin ? "/admin" : "/dashboard" };
 }
 
 // ── Google OAuth Profile Setup ─────────────────────────────

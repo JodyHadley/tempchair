@@ -35,11 +35,10 @@ function SignInForm() {
   const verified = searchParams.get("verified") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [failure, setFailure] = useState<AuthFailure | null>(null);
   const [loading, setLoading] = useState(false);
   const [lock, setLock] = useState<{ token: number; seconds: number } | null>(null);
-  const { user, signIn } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
   const followingServerRedirect = useRef(false);
   const remaining = useCountdown(lock?.seconds ?? null, lock?.token ?? 0);
@@ -60,7 +59,6 @@ function SignInForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
     setFailure(null);
     setLoading(true);
     try {
@@ -73,14 +71,10 @@ function SignInForm() {
         }
         return;
       }
-      // TODO(BE rebase): remove
-      const result = await signIn(email, password);
-      if (!result.success) {
-        setError(result.error || "Email or password is incorrect.");
-        return;
-      }
+      // The server action set the session cookies. Navigate to where it says.
       followingServerRedirect.current = true;
       router.push(gate.redirectTo || "/dashboard");
+      router.refresh();
     } finally {
       setLoading(false);
     }
@@ -110,11 +104,6 @@ function SignInForm() {
                 </div>
               ) : null}
             </div>
-            {error ? (
-              <div role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {error}
-              </div>
-            ) : null}
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input

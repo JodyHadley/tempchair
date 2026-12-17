@@ -1,4 +1,4 @@
-import type { AuthErrorCode } from "./action-result";
+import type { AuthErrorCode } from "@/lib/auth/contract";
 
 export function signUpErrorMessage(code: AuthErrorCode, retryAfter?: number): string {
   switch (code) {

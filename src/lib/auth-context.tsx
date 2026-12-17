@@ -4,9 +4,9 @@ import { createContext, useContext, useState, useEffect, useCallback } from "rea
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
-import { signInWithPassword as serverSignIn } from "@/lib/db/auth-actions";
+import { signInWithPassword as serverSignIn } from "@/lib/auth/sign-in-action";
 import { signInErrorMessage } from "@/lib/auth/error-messages";
-import type { AuthErrorCode } from "@/lib/auth/action-result";
+import type { AuthErrorCode } from "@/lib/auth/contract";
 import { getClientSession, type ClientSession } from "@/lib/auth/client-session-actions";
 
 export interface AuthUser {
@@ -110,10 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (email: string, password: string) => {
       // Sign in on the server so per-IP / per-email rate limits apply and
       // unconfirmed emails get a distinct error code.
-      const formData = new FormData();
-      formData.set("email", email);
-      formData.set("password", password);
-      const result = await serverSignIn(formData);
+      const result = await serverSignIn({ email, password });
       if (!result.ok) {
         return { success: false, code: result.code, error: signInErrorMessage(result.code, result.retryAfter) };
       }

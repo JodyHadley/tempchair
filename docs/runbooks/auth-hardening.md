@@ -5,38 +5,54 @@
 - Sign-up no longer auto-confirms. Accounts are created with `email_confirm: false`, and Supabase
   sends its **Confirm signup** email. Until the email is confirmed, sign-in fails with
   `email_not_confirmed`.
-- `signUpWithEmail(formData)` and `resendConfirmation(formData)` verify a Cloudflare Turnstile
+- `signUp(formData)` and `resendConfirmation(formData)` verify a Cloudflare Turnstile
   token from the FormData field `cf-turnstile-response`.
-- Sign-in now goes through the server action `signInWithPassword(formData)` so rate limits apply.
+- Sign-in goes through the server action `signInWithPassword({ email, password })` in
+  `src/lib/auth/sign-in-action.ts`, which sets the session cookies and applies rate limits.
+  No Turnstile on sign-in.
 - `GET /auth/confirm?token_hash=...&type=email` verifies the link with `verifyOtp`, signs out any
   session it created, and redirects to `/sign-in?verified=1`. On failure it redirects to
-  `/auth/confirm/error`.
-- After sign-up the browser goes to `/sign-up/check-email`. The email is kept in the short-lived
-  httpOnly cookie `tc_pending_email` (1 hour), never in the URL.
-- A sign-up for an email that already exists returns `{ ok: true }` and goes to the same
-  check-email page (no account enumeration). If that account is still unconfirmed, its
-  confirmation email is re-sent.
+  `/auth/confirm/error?code=missing` (no token or type), `?code=expired` (Supabase `otp_expired`)
+  or `?code=invalid`.
+- On success, and also when the email already exists, `signUp` sets the cookie and calls
+  `redirect("/sign-up/check-email")` (no account enumeration). If an existing account is still
+  unconfirmed, its confirmation email is re-sent.
+- The email is kept in the httpOnly cookie `tc_signup_email` (`SIGNUP_EMAIL_COOKIE`, 30 minutes,
+  secure in production, SameSite=Lax), never in the URL.
 
 ## Result contract
 
+Defined in `src/lib/auth/contract.ts`, shared with the frontend.
+
 ```ts
-type AuthActionResult =
-  | { ok: true; redirectTo?: string }
-  | { ok: false; code: AuthErrorCode; retryAfter?: number };
+type AuthFailure = {
+  ok: false;
+  code: AuthErrorCode;
+  retryAfter?: number;                  // seconds, when rate_limited
+  fieldErrors?: Record<string, string>; // when invalid_input; keys are form field names
+};
 
 type AuthErrorCode =
   | "captcha_failed"
-  | "rate_limited"        // retryAfter: seconds
+  | "rate_limited"
   | "invalid_input"
-  | "invalid_credentials" // sign-in
-  | "email_not_confirmed" // sign-in
+  | "email_not_confirmed"   // sign-in
+  | "invalid_credentials"   // sign-in
   | "server_error";
+
+// signUp(formData): Promise<AuthFailure>   (success redirects)
+// resendConfirmation(formData): Promise<{ ok: true } | { ok: false; code: "rate_limited" | "captcha_failed"; retryAfter?: number }>
+// signInWithPassword({ email, password }): Promise<{ ok: true; redirectTo: string } | AuthFailure>
 ```
+
+`invalid_input.fieldErrors` keys on sign-up: `role`, `firstName`, `lastName`, `specialty`,
+`clinicName`, `contactName`, `email`, `password`.
 
 There is intentionally no "email taken" code.
 
-`resendConfirmation()` returns `{ ok: true }` in all cases except a failed CAPTCHA
-(`captcha_failed`). When rate-limited it silently does not send.
+`resendConfirmation()` reads `email` from the form when present, otherwise from the cookie.
+It returns `{ ok: true }`, `{ ok: false, code: "rate_limited", retryAfter }` when limited, or
+`{ ok: false, code: "captcha_failed" }`. None of these reveal whether the account exists.
 
 ## Rate limits (fixed windows)
 
