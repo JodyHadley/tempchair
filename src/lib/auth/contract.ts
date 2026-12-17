@@ -1,0 +1,36 @@
+/**
+ * Shared shape for the Phase 1 auth actions Backend is adding.
+ * Placeholder implementations live in `auth-actions.ts` (`signUp`,
+ * `resendConfirmation`) and `sign-in-action.ts` (`signInWithPassword`).
+ */
+
+/** httpOnly cookie set by the sign-up action before it redirects to /sign-up/check-email. */
+export const SIGNUP_EMAIL_COOKIE = "tc_signup_email";
+
+export type AuthErrorCode =
+  | "captcha_failed"
+  | "rate_limited"
+  | "invalid_input"
+  | "email_not_confirmed"
+  | "invalid_credentials"
+  | "server_error";
+
+export type AuthFailure = {
+  ok: false;
+  code: AuthErrorCode;
+  /** Seconds until the blocked action can be tried again. */
+  retryAfter?: number;
+  /** Present when `code` is `invalid_input`. Keys match form field names. */
+  fieldErrors?: Record<string, string>;
+};
+
+/** Session is set by the server action. `redirectTo` falls back to `/dashboard` in the form. */
+export type SignInSuccess = {
+  ok: true;
+  redirectTo?: string;
+};
+
+export type ResendConfirmationResult =
+  | { ok: true }
+  | { ok: false; code: "rate_limited"; retryAfter?: number }
+  | { ok: false; code: "captcha_failed" };

@@ -1,34 +1,88 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth-context";
 import { GoogleSignInButton } from "@/components/auth/google-button";
+import { signInWithPassword } from "@/lib/auth/sign-in-action";
+import type { AuthFailure } from "@/lib/auth/contract";
+import { ResendConfirmationForm } from "@/components/auth/resend-confirmation-form";
+import { useCountdown } from "@/components/auth/use-seconds-remaining";
 
-export default function SignInPage() {
+function gateMessage(failure: AuthFailure | null) {
+  if (!failure) return "";
+  if (failure.code === "email_not_confirmed") {
+    return "Confirm your email before signing in. We can send the link again.";
+  }
+  if (failure.code === "rate_limited") {
+    const seconds = failure.retryAfter && failure.retryAfter > 0 ? failure.retryAfter : 60;
+    return `Too many sign-in attempts. Try again in ${seconds} seconds.`;
+  }
+  if (failure.code === "captcha_failed") return "Verification failed. Please try again.";
+  if (failure.code === "invalid_input") return "Check the highlighted fields and try again.";
+  if (failure.code === "invalid_credentials") return "Email or password is incorrect.";
+  if (failure.code === "server_error") return "Something went wrong, please try again.";
+  return "Something went wrong, please try again.";
+}
+
+function SignInForm() {
+  const searchParams = useSearchParams();
+  const verified = searchParams.get("verified") === "1";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [failure, setFailure] = useState<AuthFailure | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [lock, setLock] = useState<{ token: number; seconds: number } | null>(null);
   const { user, signIn } = useAuth();
   const router = useRouter();
+  const followingServerRedirect = useRef(false);
+  const remaining = useCountdown(lock?.seconds ?? null, lock?.token ?? 0);
+  const locked = remaining > 0;
+  const fieldErrors = failure?.code === "invalid_input" ? failure.fieldErrors ?? {} : {};
+  const focusKey = failure?.code === "invalid_input" ? Object.keys(fieldErrors).join("|") : "";
+  const liveMessage = gateMessage(failure);
 
   useEffect(() => {
+    if (followingServerRedirect.current) return;
     if (user) router.replace(user.role === "admin" ? "/admin" : "/dashboard");
   }, [user, router]);
+
+  useEffect(() => {
+    const first = focusKey.split("|").find(Boolean);
+    if (first) document.getElementById(first)?.focus();
+  }, [focusKey]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    const result = await signIn(email, password);
-    if (result.success) {
-      // Redirect happens via useEffect when user state updates
-    } else {
-      setError(result.error || "Invalid credentials");
+    setFailure(null);
+    setLoading(true);
+    try {
+      const gate = await signInWithPassword({ email, password });
+      if (!gate.ok) {
+        setFailure(gate);
+        if (gate.code === "rate_limited") {
+          const seconds = gate.retryAfter && gate.retryAfter > 0 ? gate.retryAfter : 60;
+          setLock({ token: Date.now(), seconds });
+        }
+        return;
+      }
+      // TODO(BE rebase): remove
+      const result = await signIn(email, password);
+      if (!result.success) {
+        setError(result.error || "Email or password is incorrect.");
+        return;
+      }
+      followingServerRedirect.current = true;
+      router.push(gate.redirectTo || "/dashboard");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -42,21 +96,40 @@ export default function SignInPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {verified ? (
+            <div role="status" aria-live="polite" className="mb-4 rounded-md bg-primary/10 px-3 py-2 text-sm">
+              Your email is confirmed. You can sign in now.
+            </div>
+          ) : null}
           <form className="space-y-4" onSubmit={handleSubmit}>
-            {error && (
-              <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {liveMessage ? (
+                <div className={failure?.code === "email_not_confirmed" ? "rounded-md bg-primary/10 px-3 py-2 text-sm" : "rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"}>
+                  <p>{liveMessage}</p>
+                  {locked ? <p aria-hidden="true" className="mt-1">Try again in {remaining}s</p> : null}
+                </div>
+              ) : null}
+            </div>
+            {error ? (
+              <div role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {error}
               </div>
-            )}
+            ) : null}
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
+                autoComplete="email"
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={fieldErrors.email ? true : undefined}
+                aria-describedby={fieldErrors.email ? "email-error" : undefined}
+                className="h-11"
+                required
               />
+              {fieldErrors.email ? <p id="email-error" className="text-sm text-destructive">{fieldErrors.email}</p> : null}
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -68,13 +141,19 @@ export default function SignInPage() {
               <Input
                 id="password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="Your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={fieldErrors.password ? true : undefined}
+                aria-describedby={fieldErrors.password ? "password-error" : undefined}
+                className="h-11"
+                required
               />
+              {fieldErrors.password ? <p id="password-error" className="text-sm text-destructive">{fieldErrors.password}</p> : null}
             </div>
-            <Button type="submit" className="w-full" size="lg">
-              Sign In
+            <Button type="submit" className="h-11 min-h-11 w-full" size="lg" disabled={loading || locked}>
+              {loading ? "Signing in..." : "Sign In"}
             </Button>
 
             <div className="relative my-2">
@@ -91,8 +170,21 @@ export default function SignInPage() {
               </Link>
             </p>
           </form>
+          {failure?.code === "email_not_confirmed" ? (
+            <div className="mt-4 border-t pt-4">
+              <ResendConfirmationForm defaultEmail={email} idPrefix="sign-in-resend" />
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense>
+      <SignInForm />
+    </Suspense>
   );
 }
