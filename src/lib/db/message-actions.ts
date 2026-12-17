@@ -10,6 +10,7 @@ import {
   requireSession,
   requireWorker,
 } from "@/lib/auth/session";
+import { escapeHtml } from "@/lib/escape-html";
 
 export async function sendMessage(data: {
   applicationId: string;
@@ -110,10 +111,10 @@ export async function sendMessage(data: {
           html: `
           <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
             <h2 style="color: #1a7a6d; margin-bottom: 4px;">New Message on TempChair</h2>
-            <p style="color: #666; margin-top: 0;">Regarding: <strong>${jobTitle}</strong></p>
+            <p style="color: #666; margin-top: 0;">Regarding: <strong>${escapeHtml(jobTitle)}</strong></p>
             <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">
-              <p style="margin: 0 0 4px 0; font-size: 13px; color: #888;">${senderName} wrote:</p>
-              <p style="margin: 0; font-size: 15px;">${data.content.trim()}</p>
+              <p style="margin: 0 0 4px 0; font-size: 13px; color: #888;">${escapeHtml(senderName)} wrote:</p>
+              <p style="margin: 0; font-size: 15px;">${escapeHtml(data.content.trim())}</p>
             </div>
             <a href="https://tempchair.com/dashboard?tab=messages" style="display: inline-block; background: #1a7a6d; color: white; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 500;">View & Reply on TempChair</a>
             <p style="color: #999; font-size: 12px; margin-top: 24px;">You received this because you have an active application on TempChair.</p>
