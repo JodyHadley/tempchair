@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -40,41 +40,65 @@ const clinicNav = [
   { name: "Dashboard", href: "/dashboard" },
 ];
 
+const HELP_TIP_KEY = "help-tip-dismissed";
+
+function subscribeToHelpTip(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  return () => window.removeEventListener("storage", onStoreChange);
+}
+
+function readHelpTipVisible() {
+  try {
+    return localStorage.getItem(HELP_TIP_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [showHelpTip, setShowHelpTip] = useState(false);
-  const [unreadMessages, setUnreadMessages] = useState(0);
+  const [helpTipOverride, setHelpTipOverride] = useState<boolean | null>(null);
+  const [unread, setUnread] = useState<{ key: string; count: number } | null>(null);
   const { user, isLoading, signOut } = useAuth();
   const { helpMode, toggleHelp } = useHelp();
   const router = useRouter();
+  const storedHelpTip = useSyncExternalStore(
+    subscribeToHelpTip,
+    readHelpTipVisible,
+    () => false,
+  );
+  const showHelpTip = user ? (helpTipOverride ?? storedHelpTip) : false;
+  const unreadKey =
+    user && (user.role === "worker" || user.role === "clinic")
+      ? `${user.role}:${user.id}`
+      : null;
+  const unreadMessages = unread?.key === unreadKey ? unread.count : 0;
 
   const navigation = !user ? publicNav : user.role === "worker" ? workerNav : clinicNav;
 
   useEffect(() => {
-    if (!user) {
-      setShowHelpTip(false);
-      setUnreadMessages(0);
-      return;
-    }
-    try {
-      setShowHelpTip(localStorage.getItem("help-tip-dismissed") !== "1");
-    } catch {
-      setShowHelpTip(true);
-    }
-    if (user.role === "worker" || user.role === "clinic") {
-      getUnreadMessageCount(user.id, user.role)
-        .then(setUnreadMessages)
-        .catch(() => setUnreadMessages(0));
-    }
+    if (!user || (user.role !== "worker" && user.role !== "clinic")) return;
+    const key = `${user.role}:${user.id}`;
+    let cancelled = false;
+    getUnreadMessageCount(user.id, user.role)
+      .then((count) => {
+        if (!cancelled) setUnread({ key, count });
+      })
+      .catch(() => {
+        if (!cancelled) setUnread({ key, count: 0 });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   function dismissHelpTip() {
     try {
-      localStorage.setItem("help-tip-dismissed", "1");
+      localStorage.setItem(HELP_TIP_KEY, "1");
     } catch {
       /* ignore */
     }
-    setShowHelpTip(false);
+    setHelpTipOverride(false);
   }
 
   return (

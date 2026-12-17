@@ -7,19 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/lib/auth-context";
 import { GoogleSignInButton } from "@/components/auth/google-button";
-
-const testAccounts = [
-  { label: "Hygienist", email: "sarah@test.com" },
-  { label: "Assistant", email: "michael@test.com" },
-  { label: "Dentist", email: "emily@test.com" },
-  { label: "Boise Family Dentistry", email: "boise@test.com" },
-  { label: "Eagle Road Dental", email: "eagle@test.com" },
-  { label: "Meridian Smiles", email: "meridian@test.com" },
-];
 
 export default function SignInPage() {
   const [email, setEmail] = useState("");
@@ -41,12 +30,6 @@ export default function SignInPage() {
     } else {
       setError(result.error || "Invalid credentials");
     }
-  }
-
-  function fillAccount(accountEmail: string) {
-    setEmail(accountEmail);
-    setPassword("password");
-    setError("");
   }
 
   return (
@@ -108,57 +91,6 @@ export default function SignInPage() {
               </Link>
             </p>
           </form>
-        </CardContent>
-      </Card>
-
-      {/* Test accounts helper */}
-      <Card className="mt-4 w-full border-dashed">
-        <CardContent className="p-4">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-            Demo Accounts — click to fill
-          </p>
-
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Workers</p>
-            <div className="flex flex-wrap gap-2">
-              {testAccounts.slice(0, 3).map((a) => (
-                <button
-                  key={a.email}
-                  type="button"
-                  onClick={() => fillAccount(a.email)}
-                  className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted hover:border-primary/40"
-                >
-                  <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                    {a.label}
-                  </Badge>
-                  <span className="text-muted-foreground">{a.email}</span>
-                </button>
-              ))}
-            </div>
-
-            <Separator className="my-2" />
-
-            <p className="text-xs font-medium text-muted-foreground">Clinics</p>
-            <div className="flex flex-wrap gap-2">
-              {testAccounts.slice(3).map((a) => (
-                <button
-                  key={a.email}
-                  type="button"
-                  onClick={() => fillAccount(a.email)}
-                  className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted hover:border-primary/40"
-                >
-                  <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                    {a.label}
-                  </Badge>
-                  <span className="text-muted-foreground">{a.email}</span>
-                </button>
-              ))}
-            </div>
-
-            <p className="mt-2 text-[10px] text-muted-foreground">
-              Password for all accounts: <code className="font-mono font-semibold">password</code>
-            </p>
-          </div>
         </CardContent>
       </Card>
     </div>

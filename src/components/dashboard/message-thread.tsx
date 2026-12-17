@@ -44,22 +44,34 @@ export function MessageThread({
   const [newMessage, setNewMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   async function loadMessages() {
     setLoading(true);
-    const msgs = await getMessagesForApplication(applicationId);
-    setMessages(msgs);
-    setLoading(false);
-    // Mark messages from other party as read
-    await markMessagesAsRead(applicationId, currentRole);
+    try {
+      const msgs = await getMessagesForApplication(applicationId);
+      setMessages(msgs);
+      setLoadedKey(applicationId);
+      await markMessagesAsRead(applicationId, currentRole);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
-    if (open) {
-      loadMessages();
-    }
-  }, [open]);
+    if (!open) return;
+    let cancelled = false;
+    getMessagesForApplication(applicationId).then(async (msgs) => {
+      if (cancelled) return;
+      setMessages(msgs);
+      setLoadedKey(applicationId);
+      await markMessagesAsRead(applicationId, currentRole);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, applicationId, currentRole]);
 
   useEffect(() => {
     if (open && messagesEndRef.current) {
@@ -133,7 +145,7 @@ export function MessageThread({
       <CardContent className="px-4 pb-3">
         {/* Messages */}
         <div className="max-h-64 overflow-y-auto space-y-2 mb-3">
-          {loading ? (
+          {loading || loadedKey !== applicationId ? (
             <p className="text-xs text-muted-foreground text-center py-4">Loading...</p>
           ) : messages.length === 0 ? (
             <p className="text-xs text-muted-foreground text-center py-4">

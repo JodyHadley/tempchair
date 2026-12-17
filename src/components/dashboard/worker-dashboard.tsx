@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -66,17 +66,25 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
   const [editing, setEditing] = useState(false);
   const [reviewingShift, setReviewingShift] = useState<string | null>(null);
   const [editingReview, setEditingReview] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("overview");
+  const tabParam = searchParams.get("tab");
+  const urlTab =
+    tabParam === "messages" ||
+    tabParam === "applications" ||
+    tabParam === "shifts" ||
+    tabParam === "credentials"
+      ? tabParam
+      : null;
+  const [activeTab, setActiveTab] = useState(urlTab ?? "overview");
+  const [seenUrlTab, setSeenUrlTab] = useState(urlTab);
   const [reviewView, setReviewView] = useState<"received" | "given">("received");
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [now] = useState(() => Date.now());
 
-  useEffect(() => {
-    const tab = searchParams.get("tab");
-    if (tab === "messages" || tab === "applications" || tab === "shifts" || tab === "credentials") {
-      setActiveTab(tab);
-    }
-  }, [searchParams]);
+  if (seenUrlTab !== urlTab) {
+    setSeenUrlTab(urlTab);
+    if (urlTab) setActiveTab(urlTab);
+  }
 
   if (!worker) return null;
 
@@ -141,7 +149,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
   const expiringCredentials = credentials.filter((c) => {
     if (!c.expiresAt) return false;
     const days = Math.ceil(
-      (new Date(c.expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+      (new Date(c.expiresAt).getTime() - now) / (1000 * 60 * 60 * 24),
     );
     return days <= 30;
   }).length;

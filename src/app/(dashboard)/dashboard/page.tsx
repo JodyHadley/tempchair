@@ -48,6 +48,8 @@ export default function DashboardPage() {
   const [workerData, setWorkerData] = useState<WorkerData | null>(null);
   const [clinicData, setClinicData] = useState<ClinicData | null>(null);
   const [dataLoading, setDataLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const fetchKey = user && user.role !== "admin" ? `${user.role}:${user.id}` : null;
 
   useEffect(() => {
     if (!isLoading && !user && !needsProfile) {
@@ -62,18 +64,31 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user || user.role === "admin") return;
 
-    setDataLoading(true);
+    let cancelled = false;
+    const key = `${user.role}:${user.id}`;
+    const finish = () => {
+      if (cancelled) return;
+      setLoadedKey(key);
+      setDataLoading(false);
+    };
+
     if (user.role === "worker") {
       getWorkerDashboardData(user.id).then((data) => {
+        if (cancelled) return;
         setWorkerData(data);
-        setDataLoading(false);
+        finish();
       });
     } else {
       getClinicDashboardData(user.id).then((data) => {
+        if (cancelled) return;
         setClinicData(data);
-        setDataLoading(false);
+        finish();
       });
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   // New Google user needs to complete profile setup
@@ -81,7 +96,10 @@ export default function DashboardPage() {
     return <GoogleProfileSetup authUser={pendingAuthUser} />;
   }
 
-  if (isLoading || dataLoading || !user) {
+  const awaitingDashboard =
+    dataLoading || user?.role === "admin" || (fetchKey !== null && loadedKey !== fetchKey);
+
+  if (isLoading || awaitingDashboard || !user) {
     if (!isLoading && !user) return null;
     return <LoadingSkeleton />;
   }

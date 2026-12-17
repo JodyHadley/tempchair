@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -16,6 +16,11 @@ export type OnboardingStep = {
   actionLabel?: string;
 };
 
+function subscribeToStorage(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  return () => window.removeEventListener("storage", onStoreChange);
+}
+
 export function OnboardingChecklist({
   profileId,
   role,
@@ -28,22 +33,24 @@ export function OnboardingChecklist({
   onTabChange?: (tab: string) => void;
 }) {
   const storageKey = `onboarding-dismissed-${profileId}`;
-  const [dismissed, setDismissed] = useState(true); // hide until hydrated
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    try {
-      setDismissed(localStorage.getItem(storageKey) === "1");
-    } catch {
-      setDismissed(false);
-    }
-    setReady(true);
-  }, [storageKey]);
+  const storedDismissed = useSyncExternalStore(
+    subscribeToStorage,
+    () => {
+      try {
+        return localStorage.getItem(storageKey) === "1";
+      } catch {
+        return false;
+      }
+    },
+    () => true,
+  );
+  const [dismissedOverride, setDismissedOverride] = useState<boolean | null>(null);
+  const dismissed = dismissedOverride ?? storedDismissed;
 
   const completed = steps.filter((s) => s.done).length;
   const allDone = completed === steps.length;
 
-  if (!ready || dismissed || allDone) return null;
+  if (dismissed || allDone) return null;
 
   function dismiss() {
     try {
@@ -51,7 +58,7 @@ export function OnboardingChecklist({
     } catch {
       /* ignore */
     }
-    setDismissed(true);
+    setDismissedOverride(true);
   }
 
   return (
