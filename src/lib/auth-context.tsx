@@ -4,6 +4,9 @@ import { createContext, useContext, useState, useEffect, useCallback } from "rea
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
+import { signInWithPassword as serverSignIn } from "@/lib/db/auth-actions";
+import { signInErrorMessage } from "@/lib/auth/error-messages";
+import type { AuthErrorCode } from "@/lib/auth/action-result";
 
 export interface AuthUser {
   id: string;
@@ -19,7 +22,7 @@ interface AuthContextValue {
   isLoading: boolean;
   needsProfile: boolean;
   pendingAuthUser: User | null;
-  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string; code?: AuthErrorCode }>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => void;
   setProfileComplete: (authUser: AuthUser) => void;
@@ -102,14 +105,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(
     async (email: string, password: string) => {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (error) {
-        console.error("Supabase sign-in error:", error.message, error.status);
-        return { success: false, error: error.message || "Invalid email or password." };
+      // Sign in on the server so per-IP / per-email rate limits apply and
+      // unconfirmed emails get a distinct error code.
+      const formData = new FormData();
+      formData.set("email", email);
+      formData.set("password", password);
+      const result = await serverSignIn(formData);
+      if (!result.ok) {
+        return { success: false, code: result.code, error: signInErrorMessage(result.code, result.retryAfter) };
       }
+      const { data } = await supabase.auth.getUser();
       if (data.user) {
         setUser(toAuthUser(data.user));
       }

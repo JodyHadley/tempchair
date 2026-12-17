@@ -214,3 +214,14 @@ model Review {
 
   @@map("reviews")
 }
+
+/// Fixed-window rate limit counters (Phase 1). Keys are sha256 hashes; no raw IPs or emails.
+model RateLimit {
+  key         String
+  windowStart DateTime @map("window_start")
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+  @@map("rate_limits")
+}
