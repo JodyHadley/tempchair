@@ -11,14 +11,7 @@ import {
   requireSession,
   requireWorker,
 } from "@/lib/auth/session";
-
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
-const ALLOWED_MIME = new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+import { validateCredentialFile } from "@/lib/uploads/credential-file";
 
 function getAdminClient() {
   return createClient(
@@ -153,21 +146,18 @@ export async function uploadCredentialFile(
       return { success: false as const, error: "Credential not found." };
     }
 
-    const file = formData.get("file") as File | null;
-    if (!file) return { success: false as const, error: "No file provided." };
-
-    if (file.size > MAX_FILE_BYTES) {
-      return { success: false as const, error: "File must be 10 MB or smaller." };
+    const file = formData.get("file");
+    if (!(file instanceof File)) {
+      return { success: false as const, error: "No file provided." };
     }
 
-    const mime = file.type || "";
-    if (mime && !ALLOWED_MIME.has(mime)) {
-      return { success: false as const, error: "Only PDF, JPG, PNG, or WEBP files are allowed." };
+    const validated = await validateCredentialFile(file);
+    if (!validated.ok) {
+      return { success: false as const, error: validated.error };
     }
 
     const supabase = getAdminClient();
-    const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
-    const path = `${workerId}/${credentialId}.${ext || "bin"}`;
+    const path = `${workerId}/${credentialId}.${validated.extension}`;
 
     const oldPath = resolveCredentialStoragePath(cred.fileUrl);
     if (oldPath && oldPath !== path) {
@@ -178,7 +168,7 @@ export async function uploadCredentialFile(
       .from("credentials")
       .upload(path, file, {
         upsert: true,
-        contentType: mime || undefined,
+        contentType: validated.mime,
       });
 
     if (error) {
