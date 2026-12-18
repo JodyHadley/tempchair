@@ -15,11 +15,12 @@ import {
 } from "@/lib/auth/session";
 import { escapeHtml } from "@/lib/escape-html";
 import { emailLogoHtml } from "@/lib/email/logo";
+import { notifyMatchingWorkers, workerEmailSuppressed } from "@/lib/email/deliver";
 
 export async function getWorkerDashboardData(workerId: string) {
   await requireWorker(workerId);
 
-  const [worker, applications, reviews, reviewsGiven, credentials] = await Promise.all([
+  const [workerRow, applications, reviews, reviewsGiven, credentials] = await Promise.all([
     prisma.workerProfile.findUnique({ where: { id: workerId } }),
     prisma.application.findMany({
       where: { workerId },
@@ -45,7 +46,15 @@ export async function getWorkerDashboardData(workerId: string) {
     }),
   ]);
 
-  return { worker, applications, reviews, reviewsGiven, credentials };
+  let emailSuppressed = false;
+  let worker: Omit<NonNullable<typeof workerRow>, "unsubscribeToken"> | null = null;
+  if (workerRow) {
+    const { unsubscribeToken: _unsubscribeToken, ...rest } = workerRow;
+    worker = rest;
+    emailSuppressed = await workerEmailSuppressed(workerRow.email);
+  }
+
+  return { worker, applications, reviews, reviewsGiven, credentials, emailSuppressed };
 }
 
 export async function getClinicDashboardData(clinicId: string) {
@@ -433,7 +442,7 @@ export async function createJobPosting(data: {
   thirtyDays.setDate(thirtyDays.getDate() + 30);
   const expiresAt = end < thirtyDays ? end : thirtyDays;
 
-  await prisma.jobPosting.create({
+  const created = await prisma.jobPosting.create({
     data: {
       clinicId: data.clinicId,
       title: data.title,
@@ -448,10 +457,16 @@ export async function createJobPosting(data: {
       status: "open",
       expiresAt,
     },
+    select: { id: true },
   });
 
   revalidatePath("/dashboard");
   revalidatePath("/jobs");
+  try {
+    await notifyMatchingWorkers(created.id);
+  } catch (emailError) {
+    console.error("Job-match email notification failed:", emailError instanceof Error ? emailError.message : emailError);
+  }
   return { success: true };
   } catch (err) {
     return authFailure(err);

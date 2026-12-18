@@ -8,8 +8,22 @@ export function textField(formData: FormData, name: string): string {
 }
 
 export type SignUpProfileData =
-  | { role: "worker"; firstName: string; lastName: string; specialty: Specialty; name: string; initials: string }
+  | {
+      role: "worker";
+      firstName: string;
+      lastName: string;
+      specialty: Specialty;
+      name: string;
+      initials: string;
+      jobAlertsOptIn: boolean;
+      marketingOptIn: boolean;
+    }
   | { role: "clinic"; clinicName: string; contactName: string; name: string; initials: string };
+
+function formChecked(formData: FormData, name: string): boolean {
+  const value = formData.get(name);
+  return value === "on" || value === "true" || value === "1";
+}
 
 export type SignUpValidation =
   | { ok: true; email: string; password: string; profile: SignUpProfileData }
@@ -43,6 +57,8 @@ export function validateSignUp(formData: FormData): SignUpValidation {
       specialty: specialty as Specialty,
       name: firstName + " " + lastName,
       initials: ((firstName[0] ?? "") + (lastName[0] ?? "")).toUpperCase(),
+      jobAlertsOptIn: formChecked(formData, "jobAlertsOptIn"),
+      marketingOptIn: formChecked(formData, "marketingOptIn"),
     };
   } else if (role === "clinic") {
     const clinicName = textField(formData, "clinicName");

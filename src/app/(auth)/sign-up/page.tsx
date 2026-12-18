@@ -20,6 +20,7 @@ import { GoogleSignInButton } from "@/components/auth/google-button";
 import { signUp } from "@/lib/db/auth-actions";
 import type { AuthFailure } from "@/lib/auth/contract";
 import { TurnstileField } from "@/components/auth/turnstile-field";
+import { EmailConsentFields } from "@/components/email/email-consent-fields";
 import { AuthBrand } from "@/components/layout/logo";
 import { useCountdown } from "@/components/auth/use-seconds-remaining";
 
@@ -246,6 +247,8 @@ function SignUpForm() {
                 minLength={8}
                 error={fieldErrors.password}
               />
+
+              {role === "worker" ? <EmailConsentFields /> : null}
 
               <TurnstileField resetKey={turnstileReset} />
 

@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import type { ResendConfirmationResult, SignUpResult } from "@/lib/auth/contract";
 import { EMAIL_RE, textField, validateSignUp } from "@/lib/auth/signup-validation";
 import { isPasswordPwned } from "@/lib/auth/pwned";
+import { newWorkerEmailFields } from "@/lib/email/core";
 
 function getAdminClient() {
   return createClient(
@@ -132,6 +133,10 @@ export async function signUp(formData: FormData): Promise<SignUpResult> {
           certifications: [],
           availability: "",
           hourlyRate: "",
+          ...newWorkerEmailFields({
+            jobAlertsOptIn: profileData.jobAlertsOptIn,
+            marketingOptIn: profileData.marketingOptIn,
+          }),
         },
       });
     } else {
@@ -222,6 +227,8 @@ export async function createProfileForGoogleUser(data: {
   specialty?: "Hygienist" | "Assistant" | "Dentist";
   clinicName?: string;
   contactName?: string;
+  jobAlertsOptIn?: boolean;
+  marketingOptIn?: boolean;
 }) {
   // Must be signed in as the same auth user completing profile setup
   const session = await requireSession();
@@ -246,7 +253,7 @@ export async function createProfileForGoogleUser(data: {
         data: {
           id: profileId,
           authUserId: data.authUserId,
-          email: data.email,
+          email: data.email.trim().toLowerCase(),
           firstName,
           lastName,
           initials,
@@ -257,6 +264,10 @@ export async function createProfileForGoogleUser(data: {
           certifications: [],
           availability: "",
           hourlyRate: "",
+          ...newWorkerEmailFields({
+            jobAlertsOptIn: data.jobAlertsOptIn !== false,
+            marketingOptIn: data.marketingOptIn === true,
+          }),
         },
       });
 

@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
       <h1 className="text-3xl font-bold tracking-tight">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Last updated: June 14, 2026</p>
+      <p className="mt-2 text-sm text-muted-foreground">Last updated: December 18, 2026</p>
 
       <div className="mt-8 space-y-8 text-sm leading-relaxed text-muted-foreground">
         <section>
@@ -28,6 +28,7 @@ export default function PrivacyPage() {
           <h3 className="mt-3 font-medium text-foreground">Information You Provide:</h3>
           <ul className="mt-2 list-disc pl-5 space-y-1">
             <li><strong>Account information:</strong> Name, email address, password, role (worker or clinic).</li>
+            <li><strong>Email preferences:</strong> Whether you opt in to job-match alerts and to TempChair tips, updates, and promotions, and the date you made each choice.</li>
             <li><strong>Profile information:</strong> Specialty, location, bio, experience, hourly rate, availability, certifications (for workers). Clinic name, contact name, address, phone, description (for clinics).</li>
             <li><strong>Credentials:</strong> Professional licenses, certifications, and supporting documents you upload.</li>
             <li><strong>Job postings:</strong> Position details, dates, hours, pay rates, descriptions.</li>
@@ -50,7 +51,9 @@ export default function PrivacyPage() {
             <li>To display your profile to other users as appropriate for your role.</li>
             <li>To facilitate job posting, applications, and matching between workers and clinics.</li>
             <li>To enable messaging between workers and clinics.</li>
-            <li>To send email notifications about messages, applications, and account activity.</li>
+            <li>To send email notifications about messages, applications, and account activity. These transactional messages are separate from the optional emails below.</li>
+            <li>To send job-match alerts when a clinic posts an open shift that matches your specialty and location, if you opted in.</li>
+            <li>To send occasional TempChair tips, updates, and promotions, if you opted in.</li>
             <li>To calculate and display ratings and reviews.</li>
             <li>To provide market rate insights to premium clinics (aggregated, anonymized data).</li>
             <li>To securely store and share credentials when authorized.</li>
@@ -86,7 +89,7 @@ export default function PrivacyPage() {
             <li><strong>Update</strong> your profile and account information at any time.</li>
             <li><strong>Delete</strong> your uploaded credentials.</li>
             <li><strong>Request deletion</strong> of your account and associated data by contacting us.</li>
-            <li><strong>Opt out</strong> of non-essential email notifications (feature coming soon).</li>
+            <li><strong>Opt out</strong> of job-match alerts, promotional emails, or both at any time. Signed-in dental professionals can use Email Preferences in the dashboard Settings tab (<Link href="/dashboard?tab=settings" className="text-primary hover:underline">open Settings</Link>). Every job-match and promotional email includes a one-click unsubscribe link that works without signing in, plus our physical mailing address. Unsubscribing from all non-essential email is stored with your email address, so it stays in effect if you delete your account and register again. You can opt back in from Email Preferences or from that unsubscribe link.</li>
           </ul>
         </section>
 

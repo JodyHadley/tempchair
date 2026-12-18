@@ -16,6 +16,7 @@ import { ReviewEditForm } from "./review-edit-form";
 import { CredentialVault } from "./credential-vault";
 import { MessageThread } from "./message-thread";
 import { ChangePassword } from "./change-password";
+import { WorkerEmailPreferences } from "./worker-email-preferences";
 import { EmptyState } from "./empty-state";
 import { OnboardingChecklist } from "./onboarding-checklist";
 import { MessagesInbox } from "./messages-inbox";
@@ -71,7 +72,8 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
     tabParam === "messages" ||
     tabParam === "applications" ||
     tabParam === "shifts" ||
-    tabParam === "credentials"
+    tabParam === "credentials" ||
+    tabParam === "settings"
       ? tabParam
       : null;
   const [activeTab, setActiveTab] = useState(urlTab ?? "overview");
@@ -715,7 +717,13 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
 
         {/* Settings Tab */}
         <TabsContent value="settings">
-          <div className="max-w-lg">
+          <div className="max-w-lg space-y-6">
+            <WorkerEmailPreferences
+              jobAlertsOptIn={worker.jobAlertsOptIn}
+              marketingOptIn={worker.marketingOptIn}
+              suppressed={data.emailSuppressed}
+              onSaved={onRefresh}
+            />
             <ChangePassword />
           </div>
         </TabsContent>

@@ -6,7 +6,9 @@ import { getAdminDashboardData, getPendingCredentials } from "@/lib/db/admin-act
 import { AdminClinicList } from "@/components/admin/clinic-list";
 import { AdminCredentialList } from "@/components/admin/credential-list";
 import { AdminPasswordReset } from "@/components/admin/password-reset";
+import { AdminEmailComposer } from "@/components/admin/email-workers";
 import { KpiDetailPanels } from "@/components/admin/kpi-detail-panels";
+import { marketingFromAddress, physicalMailingAddress, publicSiteUrl } from "@/lib/email/core";
 
 export default async function AdminPage() {
   const [data, pendingCreds] = await Promise.all([
@@ -22,6 +24,14 @@ export default async function AdminPage() {
 
       {/* Clickable KPI Cards with Detail Panels */}
       <KpiDetailPanels metrics={metrics} />
+
+      <div className="mt-8">
+        <AdminEmailComposer
+          fromAddress={marketingFromAddress()}
+          physicalAddress={physicalMailingAddress()}
+          siteUrl={publicSiteUrl()}
+        />
+      </div>
 
       <div className="grid gap-8 lg:grid-cols-2 mt-8">
         {/* Recent Workers */}

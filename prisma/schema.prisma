@@ -57,6 +57,17 @@ model WorkerProfile {
   /// Test data marker. Only scripts/test-data/create.ts sets this to true; app paths never do.
   isTest         Boolean         @default(false) @map("is_test")
 
+  /// Job-match alerts. Default false so existing rows stay opted out; new signups opt in explicitly.
+  jobAlertsOptIn    Boolean   @default(false)
+  /// Site promotions and news. Default false for existing rows and new signups.
+  marketingOptIn    Boolean   @default(false)
+  jobAlertsOptInAt  DateTime?
+  marketingOptInAt  DateTime?
+  /// Unguessable bearer token for one-click unsubscribe. Unique per worker.
+  unsubscribeToken  String    @unique @default(uuid())
+  /// Set when the worker unsubscribes from all non-essential email.
+  unsubscribedAt    DateTime?
+
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
@@ -234,6 +245,16 @@ model Review {
   createdAt      DateTime        @default(now())
 
   @@map("reviews")
+}
+
+/// Full unsubscribe record keyed by normalized email. Survives account deletion
+/// so a later registration cannot receive non-essential mail until the person opts in again.
+model EmailSuppression {
+  email     String   @id
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@map("email_suppressions")
 }
 
 /// Fixed-window rate limit counters (Phase 1). Keys are sha256 hashes; no raw IPs or emails.
