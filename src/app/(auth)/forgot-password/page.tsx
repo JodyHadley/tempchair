@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { AuthBrand } from "@/components/layout/logo";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -41,6 +42,7 @@ export default function ForgotPasswordPage() {
   if (sent) {
     return (
       <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md flex-col items-center justify-center px-4 py-16">
+        <AuthBrand />
         <Card className="w-full">
           <CardContent className="p-8 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
@@ -66,6 +68,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-md flex-col items-center justify-center px-4 py-16">
+      <AuthBrand />
       <Card className="w-full">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Reset Your Password</CardTitle>

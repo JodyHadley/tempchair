@@ -11,6 +11,7 @@ import {
   requireWorker,
 } from "@/lib/auth/session";
 import { escapeHtml } from "@/lib/escape-html";
+import { emailLogoHtml } from "@/lib/email/logo";
 
 export async function sendMessage(data: {
   applicationId: string;
@@ -110,6 +111,7 @@ export async function sendMessage(data: {
           subject: `New message from ${senderName} — TempChair`,
           html: `
           <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
+            ${emailLogoHtml()}
             <h2 style="color: #1a7a6d; margin-bottom: 4px;">New Message on TempChair</h2>
             <p style="color: #666; margin-top: 0;">Regarding: <strong>${escapeHtml(jobTitle)}</strong></p>
             <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">

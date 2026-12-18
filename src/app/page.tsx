@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { createMetadata } from "@/lib/seo";
+import { HeroMark } from "@/components/layout/logo";
 import {
   Search,
   CalendarCheck,
@@ -31,6 +32,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/30" />
         <div className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32 lg:px-8 lg:py-40">
           <div className="mx-auto max-w-3xl text-center">
+            <HeroMark />
             <Badge variant="secondary" className="mb-6 px-4 py-1.5 text-sm font-medium">
               Now serving Boise, Idaho
             </Badge>

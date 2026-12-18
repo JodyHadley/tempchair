@@ -7,7 +7,7 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
           <div className="col-span-1">
-            {/* Same lockup as header: 64px row, chair 80% height, matching gap + type */}
+            {/* Same horizontal lockup as the header */}
             <Link
               href="/"
               className="inline-flex h-16 items-center"

@@ -20,6 +20,7 @@ import { GoogleSignInButton } from "@/components/auth/google-button";
 import { signUp } from "@/lib/db/auth-actions";
 import type { AuthFailure } from "@/lib/auth/contract";
 import { TurnstileField } from "@/components/auth/turnstile-field";
+import { AuthBrand } from "@/components/layout/logo";
 import { useCountdown } from "@/components/auth/use-seconds-remaining";
 
 function fieldMessage(failure: AuthFailure | null) {
@@ -88,6 +89,7 @@ function SignUpForm() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-lg flex-col items-center justify-center px-4 py-16">
+      <AuthBrand />
       <Card className="w-full">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Create Your Account</CardTitle>

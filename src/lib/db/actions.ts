@@ -14,6 +14,7 @@ import {
   requireWorker,
 } from "@/lib/auth/session";
 import { escapeHtml } from "@/lib/escape-html";
+import { emailLogoHtml } from "@/lib/email/logo";
 
 export async function getWorkerDashboardData(workerId: string) {
   await requireWorker(workerId);
@@ -574,6 +575,7 @@ export async function applyToJob(data: {
         subject: `New applicant for ${job.title} — TempChair`,
         html: `
           <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
+            ${emailLogoHtml()}
             <h2 style="color: #1a7a6d; margin-bottom: 4px;">New Application Received</h2>
             <p style="color: #666; margin-top: 0;">For: <strong>${escapeHtml(job.title)}</strong> (${escapeHtml(job.dates)})</p>
             <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">
@@ -679,6 +681,7 @@ export async function respondToApplication(data: {
         html: accepted
           ? `
           <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
+            ${emailLogoHtml()}
             <h2 style="color: #1a7a6d; margin-bottom: 4px;">You're accepted!</h2>
             <p style="color: #666; margin-top: 0;">Hi ${escapeHtml(workerName)}, great news — <strong>${escapeHtml(clinicName)}</strong> accepted your application.</p>
             <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">
@@ -693,6 +696,7 @@ export async function respondToApplication(data: {
         `
           : `
           <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
+            ${emailLogoHtml()}
             <h2 style="color: #333; margin-bottom: 4px;">Application update</h2>
             <p style="color: #666; margin-top: 0;">Hi ${escapeHtml(workerName)}, <strong>${escapeHtml(clinicName)}</strong> went with another professional for this shift.</p>
             <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">
@@ -778,6 +782,7 @@ export async function updateJobStatus(data: {
               subject: `Update on your application for ${job.title} — TempChair`,
               html: `
                 <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
+                  ${emailLogoHtml()}
                   <h2 style="color: #333; margin-bottom: 4px;">Application update</h2>
                   <p style="color: #666; margin-top: 0;">Hi ${escapeHtml(app.worker.firstName)}, <strong>${escapeHtml(clinic?.name ?? "the clinic")}</strong> filled this position.</p>
                   <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0;">
