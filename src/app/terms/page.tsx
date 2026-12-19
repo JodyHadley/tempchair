@@ -104,7 +104,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-lg font-semibold text-foreground">11. Termination</h2>
           <p className="mt-2">
-            We may suspend or terminate your account at our discretion for violation of these terms. You may delete your account at any time by contacting us at <a href="mailto:info@tempchair.com" className="text-primary hover:underline">info@tempchair.com</a>.
+            We may suspend or terminate your account at our discretion for violation of these terms. You may delete your account at any time by contacting us at <a href="mailto:hello@tempchair.com" className="text-primary hover:underline">hello@tempchair.com</a>.
           </p>
         </section>
 
@@ -125,7 +125,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-lg font-semibold text-foreground">14. Contact</h2>
           <p className="mt-2">
-            Questions about these terms? Contact us at <a href="mailto:info@tempchair.com" className="text-primary hover:underline">info@tempchair.com</a> or visit our <Link href="/contact" className="text-primary hover:underline">Contact page</Link>.
+            Questions about these terms? Contact us at <a href="mailto:hello@tempchair.com" className="text-primary hover:underline">hello@tempchair.com</a> or visit our <Link href="/contact" className="text-primary hover:underline">Contact page</Link>.
           </p>
         </section>
       </div>

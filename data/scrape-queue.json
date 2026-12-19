@@ -2,7 +2,7 @@
   "settings": {
     "batchSize": 25,
     "delayMsBetweenRequests": 3000,
-    "userAgent": "TempChairBot/1.0 (+https://www.tempchair.com; clinic directory enrichment; contact info@tempchair.com)"
+    "userAgent": "TempChairBot/1.0 (+https://www.tempchair.com; clinic directory enrichment; contact hello@tempchair.com)"
   },
   "targets": [
     {

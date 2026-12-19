@@ -7,6 +7,8 @@ export const SUPPRESSION_REASON_ALL = "unsubscribe_all";
 
 export const DEFAULT_MARKETING_FROM = "TempChair <noreply@notifications.tempchair.com>";
 export const DEFAULT_PHYSICAL_ADDRESS = "TempChair · [Virtual Business Address Pending], Boise, ID";
+export const DEFAULT_CONTACT_EMAIL = "hello@tempchair.com";
+export const DEFAULT_REPLY_TO = "hello@tempchair.com";
 
 export type EmailScope = "all" | "job_alerts" | "marketing";
 export type EmailKind = "job_alerts" | "marketing";
@@ -169,6 +171,45 @@ export function canSendEmail(input: {
 export function marketingFromAddress(): string {
   const configured = process.env.EMAIL_MARKETING_FROM?.trim();
   return configured || DEFAULT_MARKETING_FROM;
+}
+
+/** Inbox that receives public contact-form mail. */
+export function contactInboxAddress(): string {
+  const configured = process.env.CONTACT_EMAIL?.trim();
+  return configured || DEFAULT_CONTACT_EMAIL;
+}
+
+/** Reply-To for outbound job-match, promotional, and other TempChair mail. */
+export function emailReplyTo(): string {
+  const configured = process.env.EMAIL_REPLY_TO?.trim();
+  return configured || DEFAULT_REPLY_TO;
+}
+
+/** Resend payload for job-match and promotional sends, including Reply-To. */
+export function outboundMarketingEmail(input: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  headers?: Record<string, string>;
+}): {
+  from: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  headers?: Record<string, string>;
+  replyTo: string;
+} {
+  return {
+    from: marketingFromAddress(),
+    to: input.to,
+    subject: input.subject,
+    html: input.html,
+    text: input.text,
+    headers: input.headers,
+    replyTo: emailReplyTo(),
+  };
 }
 
 export function physicalMailingAddress(): string {

@@ -63,4 +63,6 @@ export const RULES = {
   loginEmail: { scope: "login:email", limit: 8, windowSeconds: 15 * 60 },
   resendIp: { scope: "resend:ip", limit: 5, windowSeconds: 15 * 60 },
   resendEmail: { scope: "resend:email", limit: 1, windowSeconds: 60 },
+  contactIp: { scope: "contact:ip", limit: 5, windowSeconds: 15 * 60 },
+  contactEmail: { scope: "contact:email", limit: 3, windowSeconds: 60 * 60 },
 } satisfies Record<string, RateLimitRule>;

@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { publicOpenJobsWhere } from "@/lib/jobs/expiration";
 import { escapeHtml } from "@/lib/escape-html";
 import { emailLogoHtml } from "@/lib/email/logo";
+import { emailReplyTo } from "@/lib/email/core";
 
 export async function getAdminDashboardData() {
   await requireAdmin();
@@ -191,6 +192,7 @@ export async function adminSendPasswordReset(email: string) {
     await resend.emails.send({
       from: "TempChair <noreply@notifications.tempchair.com>",
       to: email,
+      replyTo: emailReplyTo(),
       subject: "Password Reset — TempChair",
       html: `
         <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
