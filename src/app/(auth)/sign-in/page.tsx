@@ -14,6 +14,7 @@ import type { AuthFailure } from "@/lib/auth/contract";
 import { ResendConfirmationForm } from "@/components/auth/resend-confirmation-form";
 import { AuthBrand } from "@/components/layout/logo";
 import { useCountdown } from "@/components/auth/use-seconds-remaining";
+import { safeReturnPath } from "@/lib/auth/safe-return-path";
 
 function gateMessage(failure: AuthFailure | null) {
   if (!failure) return "";
@@ -34,6 +35,7 @@ function gateMessage(failure: AuthFailure | null) {
 function SignInForm() {
   const searchParams = useSearchParams();
   const verified = searchParams.get("verified") === "1";
+  const next = searchParams.get("next");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [failure, setFailure] = useState<AuthFailure | null>(null);
@@ -50,8 +52,10 @@ function SignInForm() {
 
   useEffect(() => {
     if (followingServerRedirect.current) return;
-    if (user) router.replace(user.role === "admin" ? "/admin" : "/dashboard");
-  }, [user, router]);
+    if (user) {
+      router.replace(user.role === "admin" ? "/admin" : safeReturnPath(next, "/dashboard"));
+    }
+  }, [user, router, next]);
 
   useEffect(() => {
     const first = focusKey.split("|").find(Boolean);
@@ -63,7 +67,7 @@ function SignInForm() {
     setFailure(null);
     setLoading(true);
     try {
-      const gate = await signInWithPassword({ email, password });
+      const gate = await signInWithPassword({ email, password, next: next ?? undefined });
       if (!gate.ok) {
         setFailure(gate);
         if (gate.code === "rate_limited") {
@@ -156,7 +160,10 @@ function SignInForm() {
 
             <p className="text-center text-sm text-muted-foreground">
               Don&apos;t have an account?{" "}
-              <Link href="/sign-up" className="font-medium text-primary hover:underline">
+              <Link
+                href={next ? `/sign-up?next=${encodeURIComponent(safeReturnPath(next, "/jobs"))}` : "/sign-up"}
+                className="font-medium text-primary hover:underline"
+              >
                 Sign up
               </Link>
             </p>

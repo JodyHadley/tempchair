@@ -5,12 +5,14 @@ import { isAdminUser } from "@/lib/auth/admin";
 import { getClientIp, limitAll, RULES } from "@/lib/security/rate-limit";
 import { clearPendingEmail } from "@/lib/auth/pending-email";
 import type { AuthFailure, SignInSuccess } from "@/lib/auth/contract";
+import { safeReturnPath } from "@/lib/auth/safe-return-path";
 
 export type SignInActionResult = SignInSuccess | AuthFailure;
 
 export type SignInActionInput = {
   email: string;
   password: string;
+  next?: string;
 };
 
 /**
@@ -45,7 +47,8 @@ export async function signInWithPassword(
 
     await clearPendingEmail();
     const isAdmin = data.user ? isAdminUser(data.user) : false;
-    return { ok: true, redirectTo: isAdmin ? "/admin" : "/dashboard" };
+    const next = safeReturnPath(input.next, "/dashboard");
+    return { ok: true, redirectTo: isAdmin ? "/admin" : next };
   } catch (err) {
     console.error("Sign-in error:", err instanceof Error ? err.message : err);
     return { ok: false, code: "server_error" };
