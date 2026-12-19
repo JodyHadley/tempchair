@@ -23,6 +23,7 @@ import { TurnstileField } from "@/components/auth/turnstile-field";
 import { EmailConsentFields } from "@/components/email/email-consent-fields";
 import { AuthBrand } from "@/components/layout/logo";
 import { useCountdown } from "@/components/auth/use-seconds-remaining";
+import { safeReturnPath } from "@/lib/auth/safe-return-path";
 
 function fieldMessage(failure: AuthFailure | null) {
   if (!failure) return "";
@@ -46,6 +47,7 @@ function fieldMessage(failure: AuthFailure | null) {
 function SignUpForm() {
   const searchParams = useSearchParams();
   const initialRole = searchParams.get("role") === "clinic" ? "clinic" : searchParams.get("role") === "worker" ? "worker" : null;
+  const next = searchParams.get("next");
   const [role, setRole] = useState<"worker" | "clinic" | null>(initialRole);
   const [failure, setFailure] = useState<AuthFailure | null>(null);
   const [pending, setPending] = useState(false);
@@ -66,7 +68,7 @@ function SignUpForm() {
   }, [focusKey]);
 
   if (user) {
-    router.replace("/dashboard");
+    router.replace(safeReturnPath(next, "/dashboard"));
     return null;
   }
 
@@ -258,7 +260,10 @@ function SignUpForm() {
 
               <p className="text-center text-sm text-muted-foreground">
                 Already have an account?{" "}
-                <Link href="/sign-in" className="font-medium text-primary hover:underline">
+                <Link
+                  href={next ? `/sign-in?next=${encodeURIComponent(safeReturnPath(next, "/jobs"))}` : "/sign-in"}
+                  className="font-medium text-primary hover:underline"
+                >
                   Sign in
                 </Link>
               </p>
