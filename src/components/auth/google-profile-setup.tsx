@@ -17,6 +17,7 @@ import { Users, Building2, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { createProfileForGoogleUser } from "@/lib/db/auth-actions";
 import { AuthBrand } from "@/components/layout/logo";
+import { EmailConsentFields } from "@/components/email/email-consent-fields";
 import type { User } from "@supabase/supabase-js";
 
 export function GoogleProfileSetup({ authUser }: { authUser: User }) {
@@ -26,6 +27,8 @@ export function GoogleProfileSetup({ authUser }: { authUser: User }) {
   const [specialty, setSpecialty] = useState("Hygienist");
   const [clinicName, setClinicName] = useState("");
   const [contactName, setContactName] = useState(authUser.user_metadata?.full_name || "");
+  const [jobAlertsOptIn, setJobAlertsOptIn] = useState(true);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -45,6 +48,8 @@ export function GoogleProfileSetup({ authUser }: { authUser: User }) {
       firstName: role === "worker" ? firstName : undefined,
       lastName: role === "worker" ? lastName : undefined,
       specialty: role === "worker" ? specialty as "Hygienist" | "Assistant" | "Dentist" : undefined,
+      jobAlertsOptIn: role === "worker" ? jobAlertsOptIn : undefined,
+      marketingOptIn: role === "worker" ? marketingOptIn : undefined,
       clinicName: role === "clinic" ? clinicName : undefined,
       contactName: role === "clinic" ? contactName : undefined,
     });
@@ -166,6 +171,15 @@ export function GoogleProfileSetup({ authUser }: { authUser: User }) {
                   </div>
                 </>
               )}
+
+              {role === "worker" ? (
+                <EmailConsentFields
+                  jobAlertsChecked={jobAlertsOptIn}
+                  marketingChecked={marketingOptIn}
+                  onJobAlertsChange={setJobAlertsOptIn}
+                  onMarketingChange={setMarketingOptIn}
+                />
+              ) : null}
 
               <Button type="submit" className="w-full" size="lg" disabled={loading}>
                 {loading ? "Setting up..." : "Complete Setup"}

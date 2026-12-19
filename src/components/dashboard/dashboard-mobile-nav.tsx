@@ -207,7 +207,7 @@ export function workerMobileMoreItems(): MobileMoreItem[] {
     {
       id: "settings",
       label: "Settings",
-      description: "Password and account",
+      description: "Password and email preferences",
       tab: "settings",
     },
   ];

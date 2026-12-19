@@ -203,8 +203,8 @@ async function main() {
     for (const w of WORKERS) {
       const email = testEmail(w.local);
       await sink.query(
-        'INSERT INTO worker_profiles (id, auth_user_id, email, "firstName", "lastName", initials, specialty, location, bio, experience, rating, "reviewCount", certifications, availability, "hourlyRate", is_test, "createdAt", "updatedAt") ' +
-          "VALUES ($1,$2,$3,$4,$5,$6,$7::\"WorkerSpecialty\",$8,$9,$10,0,0,$11,$12,$13,true,now(),now())",
+        'INSERT INTO worker_profiles (id, auth_user_id, email, "firstName", "lastName", initials, specialty, location, bio, experience, rating, "reviewCount", certifications, availability, "hourlyRate", is_test, "unsubscribeToken", "createdAt", "updatedAt") ' +
+          "VALUES ($1,$2,$3,$4,$5,$6,$7::\"WorkerSpecialty\",$8,$9,$10,0,0,$11,$12,$13,true,gen_random_uuid()::text,now(),now())",
         [workerIds.get(w.local), authId.get(email), email, w.firstName, w.lastName, (w.firstName[0] + w.lastName[0]).toUpperCase(), w.specialty, w.location, w.bio, w.experience, w.certifications, w.availability, w.rate],
       );
     }
