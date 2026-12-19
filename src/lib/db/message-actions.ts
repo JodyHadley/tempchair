@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth/session";
 import { escapeHtml } from "@/lib/escape-html";
 import { emailLogoHtml } from "@/lib/email/logo";
+import { emailReplyTo } from "@/lib/email/core";
 
 export async function sendMessage(data: {
   applicationId: string;
@@ -108,6 +109,7 @@ export async function sendMessage(data: {
         await resend.emails.send({
           from: "TempChair <noreply@notifications.tempchair.com>",
           to: recipientEmail,
+          replyTo: emailReplyTo(),
           subject: `New message from ${senderName} — TempChair`,
           html: `
           <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">

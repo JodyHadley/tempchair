@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth/session";
 import { escapeHtml } from "@/lib/escape-html";
 import { emailLogoHtml } from "@/lib/email/logo";
+import { emailReplyTo } from "@/lib/email/core";
 import { notifyMatchingWorkers, workerEmailSuppressed } from "@/lib/email/deliver";
 import { applicationGuardError, expiredOpenJobsWhere } from "@/lib/jobs/expiration";
 
@@ -588,6 +589,7 @@ export async function applyToJob(data: {
       await resend.emails.send({
         from: "TempChair <noreply@notifications.tempchair.com>",
         to: clinic.email,
+        replyTo: emailReplyTo(),
         subject: `New applicant for ${job.title} — TempChair`,
         html: `
           <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">
@@ -691,6 +693,7 @@ export async function respondToApplication(data: {
       await resend.emails.send({
         from: "TempChair <noreply@notifications.tempchair.com>",
         to: app.worker.email,
+        replyTo: emailReplyTo(),
         subject: accepted
           ? `You're confirmed for ${app.job.title} — TempChair`
           : `Update on your application for ${app.job.title} — TempChair`,
@@ -795,6 +798,7 @@ export async function updateJobStatus(data: {
             await resend.emails.send({
               from: "TempChair <noreply@notifications.tempchair.com>",
               to: app.worker.email,
+              replyTo: emailReplyTo(),
               subject: `Update on your application for ${job.title} — TempChair`,
               html: `
                 <div style="font-family: system-ui, sans-serif; max-width: 480px; margin: 0 auto;">

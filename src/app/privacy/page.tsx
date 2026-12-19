@@ -121,7 +121,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-lg font-semibold text-foreground">10. Contact Us</h2>
           <p className="mt-2">
-            If you have questions about this Privacy Policy or your data, contact us at <a href="mailto:info@tempchair.com" className="text-primary hover:underline">info@tempchair.com</a> or visit our <Link href="/contact" className="text-primary hover:underline">Contact page</Link>.
+            If you have questions about this Privacy Policy or your data, contact us at <a href="mailto:hello@tempchair.com" className="text-primary hover:underline">hello@tempchair.com</a> or visit our <Link href="/contact" className="text-primary hover:underline">Contact page</Link>.
           </p>
         </section>
       </div>

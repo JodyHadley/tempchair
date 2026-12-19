@@ -9,9 +9,9 @@ import {
   applyUnsubscribe,
   canonicalizeToken,
   chunkItems,
-  marketingFromAddress,
   maskEmail,
   normalizeEmail,
+  outboundMarketingEmail,
   physicalMailingAddress,
   publicSiteUrl,
   PREVIEW_UNSUBSCRIBE_TOKEN,
@@ -88,20 +88,12 @@ async function sendBatch(messages: Outbound[]): Promise<{ sent: number; failed: 
     return { sent: 0, failed: messages.length, unconfigured: true };
   }
   const resend = new Resend(key);
-  const from = marketingFromAddress();
   let sent = 0;
   let failed = 0;
   for (const part of chunkItems(messages, RESEND_BATCH_LIMIT)) {
     try {
       const result = await resend.batch.send(
-        part.map((message) => ({
-          from,
-          to: message.to,
-          subject: message.subject,
-          html: message.html,
-          text: message.text,
-          headers: message.headers,
-        })),
+        part.map((message) => outboundMarketingEmail(message)),
       );
       if (result.error) {
         console.error("Resend batch error:", result.error.message ?? "unknown error");
