@@ -26,13 +26,18 @@ export default function ContactPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl text-center mb-12">
-        <h1 className="text-4xl font-bold tracking-tight">Contact Us</h1>
+    <div>
+      <div className="border-b border-border bg-neutral">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-3xl text-center">
+        <h1 className="text-4xl font-medium tracking-[-0.035em]">Contact Us</h1>
         <p className="mt-4 text-lg text-muted-foreground">
           Have a question, feedback, or need help? We&apos;d love to hear from you.
         </p>
       </div>
+      </div>
+      </div>
+    <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
 
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Contact Info */}
@@ -133,6 +138,7 @@ export default function ContactPage() {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

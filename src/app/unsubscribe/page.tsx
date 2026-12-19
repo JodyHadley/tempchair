@@ -22,7 +22,7 @@ function firstString(value: string | string[] | undefined): string {
 
 function InvalidLink({ error }: { error: string }) {
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-lg flex-col justify-center px-4 py-16">
+    <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-lg flex-col justify-center bg-neutral px-4 py-16">
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl">Email preferences</CardTitle>

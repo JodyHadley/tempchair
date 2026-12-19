@@ -75,7 +75,7 @@ export function VerifiedBadge({
 }) {
   if (verified) {
     return (
-      <Badge className={cn("text-[10px] bg-emerald-600 hover:bg-emerald-600", className)}>
+      <Badge className={cn("text-[10px] bg-primary hover:bg-primary", className)}>
         <ShieldCheck className="mr-0.5 h-2.5 w-2.5" />
         Verified
       </Badge>

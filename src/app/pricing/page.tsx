@@ -93,15 +93,18 @@ export default function PricingPage() {
   return (
     <>
       {/* Hero */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="border-b border-border bg-neutral">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            Simple, Transparent Pricing
+          <h1 className="text-4xl font-medium tracking-[-0.035em] sm:text-5xl">
+            Simple,{" "}
+            <span className="font-accent text-navy">Transparent</span> Pricing
           </h1>
           <p className="mt-4 text-lg text-muted-foreground">
             Workers are always free. Clinics pay only when they need staff —
             no long-term contracts, no hidden fees.
           </p>
+        </div>
         </div>
       </section>
 
@@ -178,7 +181,7 @@ export default function PricingPage() {
       {/* Comparison */}
       <section className="border-t bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 className="text-center text-2xl font-medium tracking-[-0.035em] sm:text-3xl">
             How We Compare
           </h2>
           <p className="mt-2 text-center text-muted-foreground">
@@ -225,7 +228,7 @@ export default function PricingPage() {
 
       {/* FAQ */}
       <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-        <h2 className="text-center text-2xl font-bold tracking-tight">
+        <h2 className="text-center text-2xl font-medium tracking-[-0.035em]">
           Pricing Questions
         </h2>
         <div className="mt-10 space-y-8">
@@ -266,21 +269,21 @@ export default function PricingPage() {
       </section>
 
       {/* CTA */}
-      <section className="bg-primary">
+      <section className="bg-navy">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight text-primary-foreground">
+            <h2 className="text-3xl font-medium tracking-[-0.035em] text-white">
               Ready to Fill Your Chair?
             </h2>
-            <p className="mt-3 text-lg text-primary-foreground/80">
+            <p className="mt-3 text-lg text-white/75">
               Join TempChair today — workers are free, clinics start at just $35.
             </p>
             <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
               <Link
                 href="/sign-up?role=worker"
                 className={cn(
-                  buttonVariants({ size: "lg", variant: "secondary" }),
-                  "w-full sm:w-auto text-base px-8",
+                  buttonVariants({ size: "lg", variant: "gold" }),
+                  "w-full sm:w-auto",
                 )}
               >
                 Join as a Worker
@@ -288,8 +291,8 @@ export default function PricingPage() {
               <Link
                 href="/sign-up?role=clinic"
                 className={cn(
-                  buttonVariants({ size: "lg", variant: "secondary" }),
-                  "w-full sm:w-auto text-base px-8",
+                  buttonVariants({ size: "lg", variant: "outline" }),
+                  "w-full border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white sm:w-auto",
                 )}
               >
                 Join as a Clinic

@@ -11,11 +11,15 @@ export const metadata: Metadata = createMetadata({
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold tracking-tight">Privacy Policy</h1>
+    <div className="bg-white">
+    <div className="border-b border-border bg-neutral">
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+      <h1 className="text-3xl font-medium tracking-[-0.035em]">Privacy Policy</h1>
       <p className="mt-2 text-sm text-muted-foreground">Last updated: December 18, 2026</p>
-
-      <div className="mt-8 space-y-8 text-sm leading-relaxed text-muted-foreground">
+      </div>
+    </div>
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
         <section>
           <h2 className="text-lg font-semibold text-foreground">1. Introduction</h2>
           <p className="mt-2">
@@ -120,6 +124,7 @@ export default function PrivacyPage() {
             If you have questions about this Privacy Policy or your data, contact us at <a href="mailto:info@tempchair.com" className="text-primary hover:underline">info@tempchair.com</a> or visit our <Link href="/contact" className="text-primary hover:underline">Contact page</Link>.
           </p>
         </section>
+      </div>
       </div>
     </div>
   );

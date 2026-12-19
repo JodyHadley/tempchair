@@ -177,7 +177,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight">
+        <h1 className="text-3xl font-medium tracking-[-0.035em]">
           Welcome back, {worker.firstName}
         </h1>
         <p className="mt-1 text-muted-foreground">
@@ -427,6 +427,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                 actionLabel="Browse open positions"
                 href="/jobs"
                 tip="Profiles with credentials get more attention from clinics."
+                illustration
               />
             ) : (
               applications.map((app) => {
@@ -583,6 +584,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                 description="Apply to open positions to get your first confirmed shift."
                 actionLabel="Browse open positions"
                 href="/jobs"
+                illustration
               />
             )}
           </div>

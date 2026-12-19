@@ -10,7 +10,7 @@ export function HelpBanner() {
   if (!helpMode) return null;
 
   return (
-    <div className="sticky top-16 z-40 bg-primary text-primary-foreground">
+    <div className="sticky top-[72px] z-40 bg-primary text-primary-foreground">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2 text-sm">
           <HelpCircle className="h-4 w-4" />

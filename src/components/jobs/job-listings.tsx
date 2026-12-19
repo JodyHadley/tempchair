@@ -12,6 +12,7 @@ import { MapPin, Clock, CalendarDays, Building2, CheckCircle2, Filter, X, Star, 
 import { useAuth } from "@/lib/auth-context";
 import { ApplyForm } from "./apply-form";
 import { formatRelativePostedTime } from "@/lib/jobs/posted-time";
+import { EmptyShiftsPanel } from "@/components/ui/empty-shifts-panel";
 
 const SPECIALTIES = ["All", "Hygienist", "Assistant", "Dentist"] as const;
 type SpecialtyFilter = (typeof SPECIALTIES)[number];
@@ -144,7 +145,7 @@ export function JobListings({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-lg border bg-muted/30 p-3 sm:p-4">
+      <div className="space-y-3 rounded-lg border border-border bg-neutral p-3 sm:p-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -283,7 +284,7 @@ export function JobListings({
                   <p className="mt-3 text-sm text-muted-foreground">{job.description}</p>
                 </div>
                 <div className="flex flex-col items-end gap-2">
-                  <span className="text-lg font-bold text-primary">{job.rate}</span>
+                  <span className="text-lg font-semibold tracking-[-0.03em] text-navy">{job.rate}</span>
                   <span className="text-xs text-muted-foreground">
                     {job.createdAt ? formatRelativePostedTime(job.createdAt) : ""}
                   </span>
@@ -312,19 +313,12 @@ export function JobListings({
       })}
 
       {filteredJobs.length === 0 && (
-        <Card>
-          <CardContent className="p-8 text-center">
-            <p className="font-medium">No positions match your filters.</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Try another specialty, city, or start window — new shifts post often.
-            </p>
-            {filtersActive && (
-              <Button variant="default" size="sm" className="mt-4" onClick={clearFilters}>
-                Clear filters
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+        <EmptyShiftsPanel
+          title="No positions match your filters."
+          description="Try another specialty, city, or start window — new shifts post often."
+          actionLabel={filtersActive ? "Clear filters" : undefined}
+          onAction={filtersActive ? clearFilters : undefined}
+        />
       )}
     </div>
   );

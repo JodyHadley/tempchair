@@ -25,12 +25,12 @@ export default async function AdminLayout({
 
   return (
     <div className="min-h-[calc(100vh-8rem)]">
-      <div className="border-b bg-foreground/5">
+      <div className="border-b border-white/10 bg-navy text-white">
         <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary">Admin Dashboard</span>
-              <span className="text-xs text-muted-foreground">— {session.email}</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-gold">Admin Dashboard</span>
+              <span className="text-xs text-white/60">— {session.email}</span>
             </div>
             <AdminSignOut />
           </div>

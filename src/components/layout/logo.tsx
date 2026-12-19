@@ -183,10 +183,10 @@ export function AuthBrand() {
 }
 
 /** Pulse-rings badge for the home and welcome heroes. Decorative: the header lockup names the brand. */
-export function HeroMark() {
+export function HeroMark({ tone = "auto" }: { tone?: Tone }) {
   return (
     <div className="mb-6 flex justify-center" aria-hidden="true">
-      <Logo variant="badge" size="lg" />
+      <Logo variant="badge" size="lg" tone={tone} />
     </div>
   );
 }

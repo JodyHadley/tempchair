@@ -11,7 +11,7 @@ export default function NotFound() {
       <p className="mt-8 text-sm font-semibold uppercase tracking-wider text-primary">
         404
       </p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight">Page not found</h1>
+      <h1 className="mt-2 text-3xl font-medium tracking-[-0.035em]">Page not found</h1>
       <p className="mt-3 text-muted-foreground">
         That link may be outdated or the page moved. Here are useful places to continue.
       </p>

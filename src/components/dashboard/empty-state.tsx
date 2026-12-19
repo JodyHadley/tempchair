@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyShiftsPanel } from "@/components/ui/empty-shifts-panel";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 
@@ -14,6 +15,7 @@ export function EmptyState({
   onAction,
   href,
   tip,
+  illustration = false,
 }: {
   icon?: LucideIcon;
   title: string;
@@ -22,12 +24,30 @@ export function EmptyState({
   onAction?: () => void;
   href?: string;
   tip?: string;
+  illustration?: boolean;
 }) {
+  if (illustration) {
+    return (
+      <div>
+        <EmptyShiftsPanel
+          title={title}
+          description={description}
+          actionLabel={actionLabel}
+          href={href}
+          onAction={onAction}
+        />
+        {tip ? (
+          <p className="mt-3 text-center text-xs text-muted-foreground">{tip}</p>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
-    <Card>
+    <Card className="bg-neutral">
       <CardContent className="flex flex-col items-center p-8 text-center">
         {Icon && (
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-md bg-primary/10">
             <Icon className="h-6 w-6 text-primary" />
           </div>
         )}

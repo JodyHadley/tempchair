@@ -9,5 +9,5 @@ export const metadata: Metadata = createMetadata({
 });
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <div className="bg-neutral">{children}</div>;
 }
