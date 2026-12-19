@@ -8,6 +8,7 @@ import { getOpenJobs } from "@/lib/db/queries";
 import { getSessionUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { JobsPageClient } from "@/components/jobs/jobs-page-client";
+import { EmptyShiftsPanel } from "@/components/ui/empty-shifts-panel";
 import { createMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = createMetadata({
@@ -118,38 +119,40 @@ export default async function JobsPage() {
         : { href: "/sign-up?role=clinic", label: "Post a Position" };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Open Positions</h1>
-          <p className="mt-1 text-muted-foreground">
-            Browse available shifts and positions at dental clinics near you.
-          </p>
-        </div>
-        {postCta && (
-          <Link href={postCta.href} className={cn(buttonVariants())}>
-            {postCta.label}
-          </Link>
-        )}
-      </div>
-
-      <JobsPageClient
-        jobs={jobsData}
-        bookedJobs={bookedJobs}
-        workerApplications={workerApplications}
-        workerSpecialty={workerSpecialty}
-      />
-
-      {openJobs.length === 0 && (
-        <div className="mt-8 text-center">
-          <p className="text-muted-foreground">No open positions right now. Check back soon!</p>
-          {userRole === "clinic" && (
-            <Link href="/dashboard?post=1" className={cn(buttonVariants({ size: "sm" }), "mt-4 inline-flex")}>
-              Post a position
+    <div className="bg-white">
+      <div className="border-b border-border bg-neutral">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div>
+            <h1 className="text-3xl font-medium tracking-[-0.035em]">Open Positions</h1>
+            <p className="mt-1 text-muted-foreground">
+              Browse available shifts and positions at dental clinics near you.
+            </p>
+          </div>
+          {postCta && (
+            <Link href={postCta.href} className={cn(buttonVariants())}>
+              {postCta.label}
             </Link>
           )}
         </div>
-      )}
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        {openJobs.length === 0 ? (
+          <EmptyShiftsPanel
+            title="No open positions right now. Check back soon!"
+            description="When clinics post shifts, they will appear here for you to browse and apply."
+            actionLabel={userRole === "clinic" ? "Post a position" : undefined}
+            href={userRole === "clinic" ? "/dashboard?post=1" : undefined}
+          />
+        ) : (
+          <JobsPageClient
+            jobs={jobsData}
+            bookedJobs={bookedJobs}
+            workerApplications={workerApplications}
+            workerSpecialty={workerSpecialty}
+          />
+        )}
+      </div>
     </div>
   );
 }

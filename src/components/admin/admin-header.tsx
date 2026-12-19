@@ -15,7 +15,7 @@ export function AdminSignOut() {
   }
 
   return (
-    <Button variant="ghost" size="sm" className="text-xs" onClick={handleSignOut}>
+    <Button variant="ghost" size="sm" className="text-xs text-white hover:bg-white/10 hover:text-white" onClick={handleSignOut}>
       <LogOut className="h-3.5 w-3.5 mr-1.5" />
       Sign Out
     </Button>

@@ -103,8 +103,8 @@ export function Header() {
 
   return (
     <>
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-16 max-w-7xl items-stretch justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-white">
+      <div className="mx-auto flex h-[72px] max-w-7xl items-stretch justify-between px-4 sm:px-6 lg:px-8">
         {/* Horizontal lockup sits inside the 64px bar without stretching */}
         <Link
           href="/"
@@ -114,19 +114,19 @@ export function Header() {
           <Logo size="lg" fillHeight />
         </Link>
 
-        <nav className="hidden items-center gap-8 md:flex">
+        <nav className="hidden items-center gap-6 lg:flex xl:gap-8">
           {navigation.map((item) => (
             <Link
               key={item.name}
               href={item.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="text-[15px] font-medium tracking-[-0.005em] text-navy transition-colors hover:text-primary"
             >
               {item.name}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           {isLoading ? (
             <div className="h-8 w-20" />
           ) : user ? (
@@ -198,10 +198,10 @@ export function Header() {
             </>
           ) : (
             <>
-              <Link href="/sign-in" className={cn(buttonVariants({ variant: "ghost" }))}>
+              <Link href="/sign-in" className={cn(buttonVariants({ variant: "ghost" }), "text-muted-foreground")}>
                 Sign In
               </Link>
-              <Link href="/sign-up" className={cn(buttonVariants())}>
+              <Link href="/sign-up" className={cn(buttonVariants({ variant: "gold" }), "h-10 px-4")}>
                 Get Started
               </Link>
             </>
@@ -209,14 +209,14 @@ export function Header() {
         </div>
 
         {/* Mobile menu — sized to match logo weight in the 64px bar */}
-        <div className="flex items-center self-center md:hidden">
+        <div className="flex items-center self-center lg:hidden">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger
               render={
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-12 shrink-0 rounded-xl [&_svg]:size-8"
+                  className="size-11 shrink-0 rounded-md [&_svg]:size-7"
                   aria-label="Open menu"
                 />
               }
@@ -308,7 +308,7 @@ export function Header() {
                       </Link>
                       <Link
                         href="/sign-up"
-                        className={cn(buttonVariants())}
+                        className={cn(buttonVariants({ variant: "gold" }))}
                         onClick={() => setMobileOpen(false)}
                       >
                         Get Started

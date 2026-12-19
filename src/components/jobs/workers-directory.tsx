@@ -74,7 +74,7 @@ export function WorkersDirectory({ workers }: { workers: WorkerListItem[] }) {
 
   return (
     <>
-      <div className="mt-6 space-y-3 rounded-lg border bg-muted/30 p-3 sm:p-4">
+      <div className="mt-6 space-y-3 rounded-lg border border-border bg-neutral p-3 sm:p-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input

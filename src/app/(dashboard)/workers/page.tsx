@@ -54,18 +54,21 @@ export default async function WorkersPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Find Dental Professionals</h1>
-          <p className="mt-1 text-muted-foreground">
-            Browse qualified hygienists, assistants, and dentists available for temp work.
-          </p>
+    <div>
+      <div className="border-b border-border bg-neutral">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div>
+            <h1 className="text-3xl font-medium tracking-[-0.035em]">Find Dental Professionals</h1>
+            <p className="mt-1 text-muted-foreground">
+              Browse qualified hygienists, assistants, and dentists available for temp work.
+            </p>
+          </div>
+          <Link href={cta.href} className={cn(buttonVariants())}>
+            {cta.label}
+          </Link>
         </div>
-        <Link href={cta.href} className={cn(buttonVariants())}>
-          {cta.label}
-        </Link>
       </div>
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
 
       {workersData.length === 0 ? (
         <div className="mt-12 text-center text-muted-foreground">
@@ -74,6 +77,7 @@ export default async function WorkersPage() {
       ) : (
         <WorkersDirectory workers={workersData} />
       )}
+      </div>
     </div>
   );
 }

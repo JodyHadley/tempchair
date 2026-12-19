@@ -35,13 +35,16 @@ export default async function ClinicsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Dental Clinics Directory</h1>
-        <p className="mt-1 text-muted-foreground">
-          {allClinics.length} dental clinics in the Treasure Valley. Claim your clinic to start posting positions.
-        </p>
+    <div>
+      <div className="border-b border-border bg-neutral">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <h1 className="text-3xl font-medium tracking-[-0.035em]">Dental Clinics Directory</h1>
+          <p className="mt-1 text-muted-foreground">
+            {allClinics.length} dental clinics in the Treasure Valley. Claim your clinic to start posting positions.
+          </p>
+        </div>
       </div>
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
 
       {claimed.length > 0 && (
         <div className="mt-8">
@@ -184,6 +187,7 @@ export default async function ClinicsPage() {
             </div>
           </div>
         ))}
+      </div>
     </div>
   );
 }

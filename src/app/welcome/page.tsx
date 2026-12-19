@@ -35,19 +35,18 @@ export default function WelcomePage() {
   return (
     <>
       {/* Hero — targeted at clinic owners */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/30" />
-        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8 lg:py-36">
+      <section className="relative overflow-hidden bg-[linear-gradient(135deg,#0D1C26_0%,#0E1A24_55%,#101824_100%)]">
+        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8 lg:py-32">
           <div className="mx-auto max-w-3xl text-center">
-            <HeroMark />
-            <Badge variant="secondary" className="mb-6 px-4 py-1.5 text-sm font-medium">
+            <HeroMark tone="dark" />
+            <Badge variant="secondary" className="mb-6 border border-gold/45 bg-gold/10 px-4 py-1.5 text-sm font-medium text-[#E3C27A]">
               Your clinic is already listed
             </Badge>
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="text-4xl font-medium tracking-[-0.035em] text-white sm:text-5xl lg:text-6xl">
               Stop Scrambling for{" "}
-              <span className="text-primary">Temp Staff</span>
+              <span className="font-accent text-gold">Temp Staff</span>
             </h1>
-            <p className="mt-6 text-lg leading-8 text-muted-foreground sm:text-xl">
+            <p className="mt-6 text-lg leading-8 text-[#D7D7D7] sm:text-xl">
               When your hygienist calls in sick or you need extra coverage,
               TempChair connects you with qualified dental professionals in the
               Boise area — in hours, not days.
@@ -55,14 +54,17 @@ export default function WelcomePage() {
             <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
               <Link
                 href="/claim"
-                className={cn(buttonVariants({ size: "lg" }), "w-full sm:w-auto text-base px-8")}
+                className={cn(buttonVariants({ size: "lg", variant: "gold" }), "w-full sm:w-auto")}
               >
                 Claim Your Clinic
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
               <Link
                 href="/#how-it-works"
-                className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full sm:w-auto text-base px-8")}
+                className={cn(
+                  buttonVariants({ size: "lg", variant: "outline" }),
+                  "w-full border-white/40 bg-white/[0.03] text-white hover:bg-white/10 hover:text-white sm:w-auto",
+                )}
               >
                 See How It Works
               </Link>
@@ -75,7 +77,7 @@ export default function WelcomePage() {
       <section className="border-y bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            <h2 className="text-2xl font-medium tracking-[-0.035em] sm:text-3xl">
               Sound Familiar?
             </h2>
             <div className="mt-8 grid gap-6 sm:grid-cols-3">
@@ -106,7 +108,7 @@ export default function WelcomePage() {
       {/* How TempChair solves it */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          <h2 className="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
             Fill Your Chair in 3 Steps
           </h2>
           <p className="mt-4 text-lg text-muted-foreground">
@@ -152,7 +154,7 @@ export default function WelcomePage() {
       <section className="bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            <h2 className="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
               Why Boise Clinics Choose TempChair
             </h2>
           </div>
@@ -215,7 +217,7 @@ export default function WelcomePage() {
           <CardContent className="p-8 sm:p-12">
             <div className="mx-auto max-w-2xl text-center">
               <Badge variant="secondary" className="mb-4">Early Access</Badge>
-              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              <h2 className="text-2xl font-medium tracking-[-0.035em] sm:text-3xl">
                 Be One of the First Clinics on TempChair
               </h2>
               <p className="mt-4 text-muted-foreground">
@@ -250,7 +252,7 @@ export default function WelcomePage() {
       {/* FAQ */}
       <section className="border-t bg-muted/30">
         <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-bold tracking-tight text-center sm:text-3xl">
+          <h2 className="text-2xl font-medium tracking-[-0.035em] text-center sm:text-3xl">
             Common Questions
           </h2>
           <div className="mt-10 space-y-8">
@@ -286,18 +288,18 @@ export default function WelcomePage() {
       </section>
 
       {/* Final CTA */}
-      <section className="bg-primary">
+      <section className="bg-navy">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight text-primary-foreground sm:text-4xl">
+            <h2 className="text-3xl font-medium tracking-[-0.035em] text-white sm:text-4xl">
               Ready to Fill Your Chair?
             </h2>
-            <p className="mt-4 text-lg text-primary-foreground/80">
+            <p className="mt-4 text-lg text-white/75">
               Claim your clinic profile in 2 minutes. It&apos;s free to get started.
             </p>
             <Link
               href="/claim"
-              className={cn(buttonVariants({ size: "lg", variant: "secondary" }), "mt-8 text-base px-8")}
+              className={cn(buttonVariants({ size: "lg", variant: "gold" }), "mt-8")}
             >
               Claim Your Clinic
             </Link>
