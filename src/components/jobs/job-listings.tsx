@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { MapPin, Clock, CalendarDays, Building2, CheckCircle2, Filter, X, Star, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { ApplyForm } from "./apply-form";
+import { formatRelativePostedTime } from "@/lib/jobs/posted-time";
 
 const SPECIALTIES = ["All", "Hygienist", "Assistant", "Dentist"] as const;
 type SpecialtyFilter = (typeof SPECIALTIES)[number];
@@ -25,7 +26,7 @@ interface JobData {
   hours: string;
   rate: string;
   description: string;
-  posted: string;
+  posted?: string;
   createdAt?: string;
   clinic: {
     name: string;
@@ -283,7 +284,9 @@ export function JobListings({
                 </div>
                 <div className="flex flex-col items-end gap-2">
                   <span className="text-lg font-bold text-primary">{job.rate}</span>
-                  <span className="text-xs text-muted-foreground">{job.posted}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {job.createdAt ? formatRelativePostedTime(job.createdAt) : ""}
+                  </span>
                   {alreadyApplied ? (
                     <Badge variant="outline" className="mt-2 text-xs">
                       <CheckCircle2 className="h-3 w-3 mr-1" />

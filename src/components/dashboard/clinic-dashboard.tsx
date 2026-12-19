@@ -36,6 +36,8 @@ import { LifecycleStrip } from "./lifecycle-strip";
 import { CredentialTrustSummary } from "./credential-trust";
 import { toast } from "sonner";
 import { safeExternalHref } from "@/lib/safe-url";
+import { formatRelativePostedTime } from "@/lib/jobs/posted-time";
+import { isExpiredOpenJob, isPublicOpenJob } from "@/lib/jobs/expiration";
 import {
   Star,
   MapPin,
@@ -187,7 +189,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
   const totalUnreadMessages = messageThreads.reduce((sum, t) => sum + t.unreadCount, 0);
   const openApplicationId = searchParams.get("application");
 
-  const openJobs = jobs.filter((j) => j.status === "open").length;
+  const openJobs = jobs.filter((j) => isPublicOpenJob(j)).length;
   const pendingApps = allApplications.filter((a) => a.status === "pending").length;
   const acceptedWorkers = allApplications.filter((a) => a.status === "accepted").length;
   const profileComplete =
@@ -197,7 +199,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
     clinic.description.length > 20;
 
   const openJobsList = jobs
-    .filter((j) => j.status === "open")
+    .filter((j) => isPublicOpenJob(j))
     .sort(
       (a, b) =>
         new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
@@ -575,10 +577,18 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
               </Card>
             )}
             {[...jobs].sort((a, b) => {
-              const order: Record<string, number> = { open: 0, filled: 1, completed: 2, cancelled: 3 };
-              return (order[a.status] ?? 4) - (order[b.status] ?? 4);
+              const rank = (job: (typeof jobs)[number]) => {
+                if (isPublicOpenJob(job)) return 0;
+                if (isExpiredOpenJob(job)) return 1;
+                const order: Record<string, number> = { filled: 2, completed: 3, cancelled: 4 };
+                return order[job.status] ?? 5;
+              };
+              return rank(a) - rank(b);
             }).map((job) => {
-              const config = jobStatusConfig[job.status as JobStatusKey];
+              const expired = isExpiredOpenJob(job);
+              const config = expired
+                ? { label: "Expired", variant: "outline" as const }
+                : jobStatusConfig[job.status as JobStatusKey];
               if (editingJob === job.id) {
                 return (
                   <EditPositionForm
@@ -635,7 +645,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                       </div>
                       <div className="flex flex-col items-end gap-2">
                         <span className="text-sm font-bold text-primary">{job.rate}</span>
-                        <p className="text-xs text-muted-foreground">{job.posted}</p>
+                        <p className="text-xs text-muted-foreground">{formatRelativePostedTime(job.createdAt)}</p>
                         <JobStatusActions
                           jobId={job.id}
                           clinicId={clinic.id}
@@ -750,7 +760,10 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                               }
                             />
                             <div className="mt-2 rounded-md bg-muted/50 px-3 py-2">
-                              <p className="text-xs text-muted-foreground"><span className="font-medium">For:</span> {app.job.title} &middot; {app.job.dates}</p>
+                              <p className="text-xs text-muted-foreground">
+                                <span className="font-medium">For:</span> {app.job.title} &middot; {app.job.dates}
+                                {isExpiredOpenJob(app.job) ? " · Expired" : ""}
+                              </p>
                               <LifecycleStrip status={app.job.status} className="mt-1.5" compact />
                               <p className="mt-1 text-xs text-muted-foreground italic">&ldquo;{app.coverNote}&rdquo;</p>
                             </div>

@@ -71,6 +71,7 @@ function openJob(overrides: Partial<JobAlertJob> = {}): JobAlertJob {
     isTest: false,
     status: "open",
     expiresAt: new Date("2027-01-01T00:00:00Z"),
+    endDate: new Date("2027-01-15T00:00:00Z"),
     clinicLocation: "Boise, ID",
     ...overrides,
   };
@@ -313,6 +314,10 @@ test("job-match recipients match specialty and location and isolate test traffic
   assert.deepEqual(filterJobAlertRecipients(pool, openJob({ status: "filled" }), suppressed, now), []);
   assert.deepEqual(
     filterJobAlertRecipients(pool, openJob({ expiresAt: new Date("2026-05-01T00:00:00Z") }), suppressed, now),
+    [],
+  );
+  assert.deepEqual(
+    filterJobAlertRecipients(pool, openJob({ endDate: new Date("2026-05-01T00:00:00Z") }), suppressed, now),
     [],
   );
   assert.equal(locationsMatch("", "Boise, ID"), true);

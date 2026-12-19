@@ -4,6 +4,7 @@ import { prisma } from "./prisma";
 import { stripe } from "@/lib/stripe/stripe";
 import { createClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/lib/auth/session";
+import { publicOpenJobsWhere } from "@/lib/jobs/expiration";
 import { escapeHtml } from "@/lib/escape-html";
 import { emailLogoHtml } from "@/lib/email/logo";
 
@@ -37,7 +38,7 @@ export async function getAdminDashboardData() {
     prisma.clinicProfile.count(),
     prisma.clinicProfile.count({ where: { claimed: true } }),
     prisma.jobPosting.count(),
-    prisma.jobPosting.count({ where: { status: "open" } }),
+    prisma.jobPosting.count({ where: publicOpenJobsWhere(now) }),
     prisma.application.count(),
     prisma.application.count({ where: { status: "pending" } }),
     prisma.review.count(),

@@ -1,4 +1,5 @@
 import { canSendEmail, isUnsubscribeToken, normalizeEmail, type AdminAudienceFilters, type EmailKind } from "@/lib/email/core";
+import { isPublicOpenJob } from "@/lib/jobs/expiration";
 
 const TEST_EMAIL_DOMAIN = "tempchair.test";
 
@@ -187,13 +188,12 @@ export type JobAlertJob = {
   isTest: boolean;
   status: "open" | "filled" | "completed" | "cancelled";
   expiresAt: Date | null;
+  endDate: Date;
   clinicLocation: string;
 };
 
 export function jobIsNotifiable(job: JobAlertJob, now = new Date()): boolean {
-  if (job.status !== "open") return false;
-  if (job.expiresAt && job.expiresAt.getTime() <= now.getTime()) return false;
-  return true;
+  return isPublicOpenJob(job, now);
 }
 
 function suppressed(worker: MailWorker, suppressedEmails: ReadonlySet<string>): boolean {
