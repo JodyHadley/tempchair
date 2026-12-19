@@ -14,7 +14,7 @@ interface JobData {
   hours: string;
   rate: string;
   description: string;
-  posted: string;
+  posted?: string;
   createdAt?: string;
   clinic: {
     name: string;

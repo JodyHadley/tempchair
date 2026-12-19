@@ -2,6 +2,8 @@
 
 import { Badge } from "@/components/ui/badge";
 import { AdminDataTable } from "./admin-data-table";
+import { formatRelativePostedTime } from "@/lib/jobs/posted-time";
+import { displayJobStatus, isExpiredOpenJob } from "@/lib/jobs/expiration";
 
 type Job = {
   id: string;
@@ -13,12 +15,16 @@ type Job = {
   status: string;
   posted: string;
   createdAt: Date;
+  startDate: Date;
+  endDate: Date;
+  expiresAt: Date | null;
   clinic: { name: string; location: string };
   _count: { applications: number };
 };
 
 const statusVariant: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
   open: "default",
+  expired: "outline",
   filled: "secondary",
   completed: "outline",
   cancelled: "destructive",
@@ -71,7 +77,14 @@ export function JobsTable({ jobs }: { jobs: Job[] }) {
           key: "status",
           label: "Status",
           sortable: true,
-          render: (j) => <Badge variant={statusVariant[j.status] || "outline"} className="text-[10px]">{j.status}</Badge>,
+          render: (j) => {
+            const status = displayJobStatus(j);
+            return (
+              <Badge variant={statusVariant[status] || "outline"} className="text-[10px]">
+                {isExpiredOpenJob(j) ? "Expired" : status}
+              </Badge>
+            );
+          },
         },
         {
           key: "dates",
@@ -94,7 +107,7 @@ export function JobsTable({ jobs }: { jobs: Job[] }) {
           key: "createdAt",
           label: "Posted",
           sortable: true,
-          render: (j) => <span className="text-xs text-muted-foreground">{new Date(j.createdAt).toLocaleDateString()}</span>,
+          render: (j) => <span className="text-xs text-muted-foreground">{formatRelativePostedTime(j.createdAt)}</span>,
         },
       ]}
     />

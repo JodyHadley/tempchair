@@ -35,6 +35,8 @@ import { LifecycleStrip } from "./lifecycle-strip";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { formatRelativePostedTime } from "@/lib/jobs/posted-time";
+import { isExpiredOpenJob } from "@/lib/jobs/expiration";
 import {
   Star,
   MapPin,
@@ -445,11 +447,15 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                             {unread > 0 && (
                               <Badge variant="default" className="text-[10px]">{unread} new message{unread !== 1 ? "s" : ""}</Badge>
                             )}
+                            {isExpiredOpenJob(app.job) && (
+                              <Badge variant="outline" className="text-[10px]">Expired</Badge>
+                            )}
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                             <span className="flex items-center gap-1"><Building2 className="h-3 w-3" />{app.job.clinic.name}</span>
                             <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" />{app.job.dates}</span>
                             <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{app.job.hours}</span>
+                            <span>Posted {formatRelativePostedTime(app.job.createdAt)}</span>
                           </div>
                           <LifecycleStrip status={app.job.status} className="mt-2" compact />
                           <p className="mt-2 text-sm text-muted-foreground italic">&ldquo;{app.coverNote}&rdquo;</p>

@@ -16,6 +16,7 @@ import {
 import { escapeHtml } from "@/lib/escape-html";
 import { emailLogoHtml } from "@/lib/email/logo";
 import { notifyMatchingWorkers, workerEmailSuppressed } from "@/lib/email/deliver";
+import { applicationGuardError, expiredOpenJobsWhere } from "@/lib/jobs/expiration";
 
 export async function getWorkerDashboardData(workerId: string) {
   await requireWorker(workerId);
@@ -548,9 +549,9 @@ export async function applyToJob(data: {
     return { success: false, error: "You've already applied to this position." };
   }
 
-  // Verify job is still open
+  // Verify job is still open and has not expired
   const job = await prisma.jobPosting.findUnique({ where: { id: data.jobId } });
-  if (!job || job.status !== "open") {
+  if (!job || applicationGuardError(job)) {
     return { success: false, error: "This position is no longer accepting applications." };
   }
 
@@ -828,13 +829,7 @@ export async function expireOldJobs() {
   await requireAdmin();
   const now = new Date();
   await prisma.jobPosting.updateMany({
-    where: {
-      status: "open",
-      OR: [
-        { expiresAt: { lte: now } },
-        { endDate: { lte: now } },
-      ],
-    },
+    where: expiredOpenJobsWhere(now),
     data: { status: "cancelled" },
   });
 }

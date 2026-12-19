@@ -9,6 +9,8 @@ import { AdminPasswordReset } from "@/components/admin/password-reset";
 import { AdminEmailComposer } from "@/components/admin/email-workers";
 import { KpiDetailPanels } from "@/components/admin/kpi-detail-panels";
 import { marketingFromAddress, physicalMailingAddress, publicSiteUrl } from "@/lib/email/core";
+import { displayJobStatus, isExpiredOpenJob } from "@/lib/jobs/expiration";
+import { formatRelativePostedTime } from "@/lib/jobs/posted-time";
 
 export default async function AdminPage() {
   const [data, pendingCreds] = await Promise.all([
@@ -69,11 +71,12 @@ export default async function AdminPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium">{j.title}</p>
-                      <Badge variant={j.status === "open" ? "default" : j.status === "filled" ? "secondary" : "outline"} className="text-[9px]">
-                        {j.status}
+                      <Badge variant={isExpiredOpenJob(j) ? "outline" : j.status === "open" ? "default" : j.status === "filled" ? "secondary" : "outline"} className="text-[9px]">
+                        {isExpiredOpenJob(j) ? "Expired" : displayJobStatus(j)}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">{j.clinic.name} — {j.dates}</p>
+                    <p className="text-[10px] text-muted-foreground">{formatRelativePostedTime(j.createdAt)}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-bold text-primary">{j.rate}</p>

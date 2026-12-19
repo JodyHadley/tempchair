@@ -3,6 +3,7 @@
 import { prisma } from "./prisma";
 import { stripe } from "@/lib/stripe/stripe";
 import { requireAdmin } from "@/lib/auth/session";
+import { isPublicOpenJob } from "@/lib/jobs/expiration";
 
 function getDaysAgo(days: number) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
@@ -57,8 +58,9 @@ export async function getJobDetails() {
     },
   });
 
+  const now = new Date();
   const byStatus = {
-    open: jobs.filter((j) => j.status === "open").length,
+    open: jobs.filter((j) => isPublicOpenJob(j, now)).length,
     filled: jobs.filter((j) => j.status === "filled").length,
     completed: jobs.filter((j) => j.status === "completed").length,
     cancelled: jobs.filter((j) => j.status === "cancelled").length,

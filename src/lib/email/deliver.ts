@@ -137,6 +137,7 @@ export async function notifyMatchingWorkers(jobId: string): Promise<void> {
         isTest,
         status: job.status,
         expiresAt: job.expiresAt,
+        endDate: job.endDate,
         clinicLocation: job.clinic.location,
       },
       suppressed,

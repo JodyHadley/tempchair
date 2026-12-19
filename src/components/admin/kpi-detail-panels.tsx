@@ -16,6 +16,7 @@ import {
   getRevenueDetails,
   getEngagementDetails,
 } from "@/lib/db/admin-kpi-actions";
+import { displayJobStatus, isExpiredOpenJob } from "@/lib/jobs/expiration";
 
 type Panel = "signups" | "jobs" | "applications" | "revenue" | "engagement" | null;
 type PanelId = Exclude<Panel, null>;
@@ -287,7 +288,9 @@ function JobDetail({ data }: { data: JobDetails }) {
             <div>
               <span className="font-medium">{j.title}</span>
               <span className="text-muted-foreground"> — {j.clinic.name}</span>
-              <Badge variant={j.status === "open" ? "default" : "secondary"} className="text-[8px] ml-1">{j.status}</Badge>
+              <Badge variant={isExpiredOpenJob(j) ? "outline" : j.status === "open" ? "default" : "secondary"} className="text-[8px] ml-1">
+                {isExpiredOpenJob(j) ? "Expired" : displayJobStatus(j)}
+              </Badge>
             </div>
             <div className="text-right text-muted-foreground">
               <span>{j._count.applications} apps</span> · <span>{j.rate}</span>

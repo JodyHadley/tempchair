@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import type { UserRole } from "@/generated/prisma/client";
+import { publicOpenJobsWhere, selectPublicOpenJobs } from "@/lib/jobs/expiration";
 
 // ── Worker Queries ──────────────────────────────────────────
 
@@ -50,25 +51,21 @@ export async function getJobsByClinicId(clinicId: string) {
 
 export async function getOpenJobs() {
   const now = new Date();
-  return prisma.jobPosting.findMany({
-    where: {
-      status: "open",
-      endDate: { gt: now },
-      OR: [
-        { expiresAt: null },
-        { expiresAt: { gt: now } },
-      ],
-    },
+  const jobs = await prisma.jobPosting.findMany({
+    where: publicOpenJobsWhere(now),
     include: { clinic: true },
     orderBy: { createdAt: "desc" },
   });
+  return selectPublicOpenJobs(jobs, now);
 }
 
 export async function getOpenJobsPlain() {
-  return prisma.jobPosting.findMany({
-    where: { status: "open" },
+  const now = new Date();
+  const jobs = await prisma.jobPosting.findMany({
+    where: publicOpenJobsWhere(now),
     orderBy: { createdAt: "desc" },
   });
+  return selectPublicOpenJobs(jobs, now);
 }
 
 // ── Application Queries ─────────────────────────────────────
