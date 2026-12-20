@@ -3,19 +3,22 @@ export const dynamic = "force-dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getAdminDashboardData, getPendingCredentials } from "@/lib/db/admin-actions";
+import { getAdminFeatureFlags } from "@/lib/feature-flags/actions";
 import { AdminClinicList } from "@/components/admin/clinic-list";
 import { AdminCredentialList } from "@/components/admin/credential-list";
 import { AdminPasswordReset } from "@/components/admin/password-reset";
 import { AdminEmailComposer } from "@/components/admin/email-workers";
+import { AdminFeatureToggles } from "@/components/admin/feature-toggles";
 import { KpiDetailPanels } from "@/components/admin/kpi-detail-panels";
 import { marketingFromAddress, physicalMailingAddress, publicSiteUrl } from "@/lib/email/core";
 import { displayJobStatus, isExpiredOpenJob } from "@/lib/jobs/expiration";
 import { formatRelativePostedTime } from "@/lib/jobs/posted-time";
 
 export default async function AdminPage() {
-  const [data, pendingCreds] = await Promise.all([
+  const [data, pendingCreds, featureFlags] = await Promise.all([
     getAdminDashboardData(),
     getPendingCredentials(),
+    getAdminFeatureFlags(),
   ]);
 
   const { metrics, workers, clinics, jobs } = data;
@@ -28,6 +31,10 @@ export default async function AdminPage() {
       <KpiDetailPanels metrics={metrics} />
 
       <div className="mt-8">
+        <AdminFeatureToggles initialFlags={featureFlags} />
+      </div>
+
+      <div className="mt-8">
         <AdminEmailComposer
           fromAddress={marketingFromAddress()}
           physicalAddress={physicalMailingAddress()}
@@ -38,7 +45,7 @@ export default async function AdminPage() {
       <div className="grid gap-8 lg:grid-cols-2 mt-8">
         {/* Recent Workers */}
         <Card>
-          <CardHeader><CardTitle className="text-base">Recent Workers</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Recent Dental Professionals</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-2">
               {workers.map((w) => (
@@ -53,7 +60,7 @@ export default async function AdminPage() {
                   </div>
                 </div>
               ))}
-              {workers.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No workers yet.</p>}
+              {workers.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No dental professionals yet.</p>}
             </div>
           </CardContent>
         </Card>

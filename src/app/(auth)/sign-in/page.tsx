@@ -15,6 +15,7 @@ import { ResendConfirmationForm } from "@/components/auth/resend-confirmation-fo
 import { AuthBrand } from "@/components/layout/logo";
 import { useCountdown } from "@/components/auth/use-seconds-remaining";
 import { safeReturnPath } from "@/lib/auth/safe-return-path";
+import { destinationAfterSignIn } from "@/lib/auth/sign-in-redirect";
 
 function gateMessage(failure: AuthFailure | null) {
   if (!failure) return "";
@@ -41,7 +42,7 @@ function SignInForm() {
   const [failure, setFailure] = useState<AuthFailure | null>(null);
   const [loading, setLoading] = useState(false);
   const [lock, setLock] = useState<{ token: number; seconds: number } | null>(null);
-  const { user } = useAuth();
+  const { user, refreshSession } = useAuth();
   const router = useRouter();
   const followingServerRedirect = useRef(false);
   const remaining = useCountdown(lock?.seconds ?? null, lock?.token ?? 0);
@@ -76,9 +77,17 @@ function SignInForm() {
         }
         return;
       }
-      // The server action set the session cookies. Navigate to where it says.
+      // The server action set the session cookies. Refresh client auth before
+      // navigating so the destination page and header see the signed-in user.
       followingServerRedirect.current = true;
-      router.push(gate.redirectTo || "/dashboard");
+      const authUser = await refreshSession();
+      router.push(
+        destinationAfterSignIn({
+          role: authUser?.role,
+          redirectTo: gate.redirectTo,
+          next,
+        }),
+      );
       router.refresh();
     } finally {
       setLoading(false);

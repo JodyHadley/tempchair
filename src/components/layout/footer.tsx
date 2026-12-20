@@ -21,7 +21,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold tracking-[-0.01em] text-white">For Workers</h3>
+            <h3 className="text-sm font-semibold tracking-[-0.01em] text-white">For Dental Professionals</h3>
             <ul className="mt-3 space-y-2">
               <li><Link href="/jobs" className="text-sm text-white/70 hover:text-gold">Browse Jobs</Link></li>
               <li><Link href="/sign-up" className="text-sm text-white/70 hover:text-gold">Create Profile</Link></li>
@@ -31,7 +31,7 @@ export function Footer() {
           <div>
             <h3 className="text-sm font-semibold tracking-[-0.01em] text-white">For Clinics</h3>
             <ul className="mt-3 space-y-2">
-              <li><Link href="/workers" className="text-sm text-white/70 hover:text-gold">Find Workers</Link></li>
+              <li><Link href="/workers" className="text-sm text-white/70 hover:text-gold">Find Dental Professionals</Link></li>
               <li><Link href="/clinics" className="text-sm text-white/70 hover:text-gold">Clinic Directory</Link></li>
               <li><Link href="/sign-up" className="text-sm text-white/70 hover:text-gold">Post a Position</Link></li>
             </ul>

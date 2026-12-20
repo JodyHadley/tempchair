@@ -86,7 +86,7 @@ export function workerDetailResponse(
   worker: WorkerFullRecord | null,
 ): DirectoryApiResult {
   if (!worker) {
-    return { status: 404, body: { error: "Worker not found.", code: "not_found" } };
+    return { status: 404, body: { error: "Dental professional not found.", code: "not_found" } };
   }
   const serialized = serializeWorkerForViewer(worker, viewer);
   return {

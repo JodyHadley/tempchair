@@ -270,13 +270,13 @@ export default function Home() {
               icon: ShieldCheck,
               title: "Trusted Ratings",
               description:
-                "Two-way rating system means both clinics and workers build verified reputations you can count on.",
+                "Two-way rating system means both clinics and dental professionals build verified reputations you can count on.",
             },
             {
               icon: CalendarCheck,
               title: "Flexible Scheduling",
               description:
-                "Post a single shift or a full week. Workers set their own availability — find the perfect fit every time.",
+                "Post a single shift or a full week. Dental professionals set their own availability — find the perfect fit every time.",
             },
             {
               icon: Search,

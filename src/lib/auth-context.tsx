@@ -7,16 +7,10 @@ import type { User } from "@supabase/supabase-js";
 import { signInWithPassword as serverSignIn } from "@/lib/auth/sign-in-action";
 import { signInErrorMessage } from "@/lib/auth/error-messages";
 import type { AuthErrorCode } from "@/lib/auth/contract";
-import { getClientSession, type ClientSession } from "@/lib/auth/client-session-actions";
+import { getClientSession } from "@/lib/auth/client-session-actions";
+import { authUserFromSession, type AuthUser } from "@/lib/auth/auth-user";
 
-export interface AuthUser {
-  id: string;
-  role: "worker" | "clinic" | "admin";
-  email: string;
-  name: string;
-  initials: string;
-  authUserId: string;
-}
+export type { AuthUser };
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -27,38 +21,10 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<void>;
   signOut: () => void;
   setProfileComplete: (authUser: AuthUser) => void;
+  refreshSession: () => Promise<AuthUser | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-/**
- * Map the server-resolved session to the client AuthUser. Role, profile id and admin
- * status come from the server (Prisma row keyed by the verified auth user id, and
- * ADMIN_EMAILS / app_metadata for admin), never from user-editable user_metadata.
- * Returns null when signed in without a profile (needs profile setup).
- */
-function toAuthUser(supaUser: User, session: ClientSession): AuthUser | null {
-  if (!session.signedIn) return null;
-  if (session.isAdmin) {
-    return {
-      id: supaUser.id,
-      role: "admin",
-      email: supaUser.email ?? "",
-      name: session.name ?? supaUser.email ?? "",
-      initials: session.initials ?? "",
-      authUserId: supaUser.id,
-    };
-  }
-  if ((session.role !== "worker" && session.role !== "clinic") || !session.profileId) return null;
-  return {
-    id: session.profileId,
-    role: session.role,
-    email: supaUser.email ?? "",
-    name: session.name ?? supaUser.email ?? "",
-    initials: session.initials ?? "",
-    authUserId: supaUser.id,
-  };
-}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -68,34 +34,70 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const supabase = createClient();
 
-  useEffect(() => {
-    supabase.auth.getUser().then(async ({ data: { user: supaUser } }) => {
-      if (supaUser) {
-        const authUser = toAuthUser(supaUser, await getClientSession());
-        if (authUser) {
-          setUser(authUser);
-        } else {
-          // Signed in but no profile (e.g., new Google user)
-          setPendingAuthUser(supaUser);
-          setNeedsProfile(true);
-        }
-      }
+  const applySupabaseUser = useCallback(async (supaUser: User | null) => {
+    if (!supaUser) {
+      setUser(null);
+      setNeedsProfile(false);
+      setPendingAuthUser(null);
+      return null;
+    }
+
+    const authUser = authUserFromSession(supaUser, await getClientSession());
+    if (authUser) {
+      setUser(authUser);
+      setNeedsProfile(false);
+      setPendingAuthUser(null);
+      return authUser;
+    }
+
+    // Signed in but no profile (e.g., new Google user)
+    setUser(null);
+    setPendingAuthUser(supaUser);
+    setNeedsProfile(true);
+    return null;
+  }, []);
+
+  const refreshSession = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const { data } = await supabase.auth.getUser();
+      return await applySupabaseUser(data.user);
+    } catch {
+      setUser(null);
+      setNeedsProfile(false);
+      setPendingAuthUser(null);
+      return null;
+    } finally {
       setIsLoading(false);
+    }
+  }, [applySupabaseUser, supabase]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void supabase.auth.getUser().then(async ({ data }) => {
+      try {
+        if (!cancelled) await applySupabaseUser(data.user ?? null);
+      } catch {
+        if (!cancelled) {
+          setUser(null);
+          setNeedsProfile(false);
+          setPendingAuthUser(null);
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        if (session?.user) {
-          const authUser = toAuthUser(session.user, await getClientSession());
-          if (authUser) {
-            setUser(authUser);
-            setNeedsProfile(false);
-            setPendingAuthUser(null);
-          } else {
-            setPendingAuthUser(session.user);
-            setNeedsProfile(true);
-          }
-        } else {
+      async (event, session) => {
+        // INITIAL_SESSION can briefly report null before cookies are readable.
+        // Keep the in-flight getUser() result instead of flashing a signed-out header.
+        if (event === "INITIAL_SESSION" && !session?.user) return;
+
+        try {
+          await applySupabaseUser(session?.user ?? null);
+        } catch {
           setUser(null);
           setNeedsProfile(false);
           setPendingAuthUser(null);
@@ -103,8 +105,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
     );
 
-    return () => subscription.unsubscribe();
-  }, [supabase]);
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
+  }, [applySupabaseUser, supabase]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {
@@ -114,13 +119,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!result.ok) {
         return { success: false, code: result.code, error: signInErrorMessage(result.code, result.retryAfter) };
       }
-      const { data } = await supabase.auth.getUser();
-      if (data.user) {
-        setUser(toAuthUser(data.user, await getClientSession()));
-      }
+      await refreshSession();
       return { success: true };
     },
-    [supabase],
+    [refreshSession],
   );
 
   const signInWithGoogle = useCallback(async () => {
@@ -147,7 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, needsProfile, pendingAuthUser, signIn, signInWithGoogle, signOut, setProfileComplete }}>
+    <AuthContext.Provider value={{ user, isLoading, needsProfile, pendingAuthUser, signIn, signInWithGoogle, signOut, setProfileComplete, refreshSession }}>
       {children}
     </AuthContext.Provider>
   );

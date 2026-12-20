@@ -29,7 +29,13 @@ interface ClinicData {
   logoUrl?: string | null;
 }
 
-export function ClaimForm({ clinics }: { clinics: ClinicData[] }) {
+export function ClaimForm({
+  clinics,
+  enabled = true,
+}: {
+  clinics: ClinicData[];
+  enabled?: boolean;
+}) {
   const [search, setSearch] = useState("");
   const [selectedClinic, setSelectedClinic] = useState<ClinicData | null>(null);
   const [claimed, setClaimed] = useState(false);
@@ -162,6 +168,24 @@ export function ClaimForm({ clinics }: { clinics: ClinicData[] }) {
             </form>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  if (!enabled) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+            <Building2 className="h-7 w-7 text-primary" />
+          </div>
+          <h1 className="text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
+            Claim Your Clinic
+          </h1>
+          <p className="mt-3 text-muted-foreground">
+            Unclaimed office listings are currently turned off. Check back later or contact TempChair if you need help claiming a practice.
+          </p>
+        </div>
       </div>
     );
   }

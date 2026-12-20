@@ -69,6 +69,95 @@ export function newWorkerEmailFields(input: {
   };
 }
 
+export type ClinicEmailPrefState = {
+  marketingOptIn: boolean;
+  marketingOptInAt: Date | null;
+  unsubscribedAt: Date | null;
+};
+
+export function newClinicEmailFields(input: {
+  marketingOptIn: boolean;
+  now?: Date;
+  token?: string;
+}): ClinicEmailPrefState & { unsubscribeToken: string } {
+  const now = input.now ?? new Date();
+  return {
+    marketingOptIn: input.marketingOptIn,
+    marketingOptInAt: input.marketingOptIn ? now : null,
+    unsubscribedAt: null,
+    unsubscribeToken: input.token ?? generateUnsubscribeToken(),
+  };
+}
+
+export function clinicPrefAsWorkerState(current: ClinicEmailPrefState): EmailPrefState {
+  return {
+    jobAlertsOptIn: false,
+    marketingOptIn: current.marketingOptIn,
+    jobAlertsOptInAt: null,
+    marketingOptInAt: current.marketingOptInAt,
+    unsubscribedAt: current.unsubscribedAt,
+  };
+}
+
+export function workerStateAsClinicPref(state: EmailPrefState): ClinicEmailPrefState {
+  return {
+    marketingOptIn: state.marketingOptIn,
+    marketingOptInAt: state.marketingOptInAt,
+    unsubscribedAt: state.unsubscribedAt,
+  };
+}
+
+export function applyClinicUnsubscribe(
+  current: ClinicEmailPrefState,
+  scope: EmailScope,
+  now: Date,
+): { state: ClinicEmailPrefState; suppression: SuppressionOp } {
+  if (scope === "job_alerts") {
+    return { state: current, suppression: "none" };
+  }
+  const next = applyUnsubscribe(clinicPrefAsWorkerState(current), scope === "marketing" ? "marketing" : "all", now);
+  return { state: workerStateAsClinicPref(next.state), suppression: next.suppression };
+}
+
+export function applyClinicResubscribe(
+  current: ClinicEmailPrefState,
+  scope: EmailScope,
+  now: Date,
+): { state: ClinicEmailPrefState; suppression: SuppressionOp } {
+  if (scope === "job_alerts") {
+    return { state: current, suppression: "none" };
+  }
+  const next = applyResubscribe(clinicPrefAsWorkerState(current), scope === "marketing" ? "marketing" : "all", now);
+  return { state: workerStateAsClinicPref(next.state), suppression: next.suppression };
+}
+
+export function applyClinicPreferenceSave(
+  current: ClinicEmailPrefState,
+  desired: { marketingOptIn: boolean },
+  now: Date,
+): { state: ClinicEmailPrefState; suppression: SuppressionOp } {
+  const next = applyPreferenceSave(
+    clinicPrefAsWorkerState(current),
+    { jobAlertsOptIn: false, marketingOptIn: desired.marketingOptIn },
+    now,
+  );
+  return { state: workerStateAsClinicPref(next.state), suppression: next.suppression };
+}
+
+export function canSendClinicEmail(input: {
+  marketingOptIn: boolean;
+  unsubscribedAt: Date | null;
+  suppressed: boolean;
+}): boolean {
+  return canSendEmail({
+    kind: "marketing",
+    jobAlertsOptIn: false,
+    marketingOptIn: input.marketingOptIn,
+    unsubscribedAt: input.unsubscribedAt,
+    suppressed: input.suppressed,
+  });
+}
+
 export function applyUnsubscribe(
   current: EmailPrefState,
   scope: EmailScope,
@@ -149,9 +238,16 @@ export function findWorkerByUnsubscribeToken<T extends { unsubscribeToken: strin
   workers: readonly T[],
   token: string,
 ): T | null {
+  return findByUnsubscribeToken(workers, token);
+}
+
+export function findByUnsubscribeToken<T extends { unsubscribeToken: string | null }>(
+  rows: readonly T[],
+  token: string,
+): T | null {
   const canonical = canonicalizeToken(token);
   if (!canonical) return null;
-  return workers.find((worker) => worker.unsubscribeToken.toLowerCase() === canonical) ?? null;
+  return rows.find((row) => (row.unsubscribeToken ?? "").toLowerCase() === canonical) ?? null;
 }
 
 /** Central gate for job-match and promotional mail. Suppression wins over opt-in flags. */
@@ -314,11 +410,13 @@ export function unsubscribeStatusMessage(action: string, scope: string): string 
 export type AudienceName = "job_alerts" | "marketing";
 export type SpecialtyFilter = "All" | "Hygienist" | "Assistant" | "Dentist";
 export type PromoKind = "promotion" | "job_spotlight";
+export type TargetGroup = "professionals" | "clinics" | "both";
 
 export type AdminAudienceFilters = {
   audience: AudienceName;
   specialty: SpecialtyFilter;
   location: string;
+  target?: TargetGroup;
 };
 
 export type AdminEmailDraft = AdminAudienceFilters & {
@@ -339,17 +437,26 @@ export function parseAdminAudienceFilters(
   const raw = input as Record<string, unknown>;
   const audience = raw.audience === "marketing" || raw.audience === "job_alerts" ? raw.audience : null;
   if (!audience) return { ok: false, error: "Choose who should receive this email." };
+  const target =
+    raw.target === "clinics" || raw.target === "both" || raw.target === "professionals"
+      ? raw.target
+      : raw.target === undefined || raw.target === null || raw.target === ""
+        ? "professionals"
+        : null;
+  if (!target) return { ok: false, error: "Choose a target group." };
   const specialty =
-    raw.specialty === "All" ||
-    raw.specialty === "Hygienist" ||
-    raw.specialty === "Assistant" ||
-    raw.specialty === "Dentist"
-      ? raw.specialty
-      : null;
+    target === "clinics"
+      ? "All"
+      : raw.specialty === "All" ||
+          raw.specialty === "Hygienist" ||
+          raw.specialty === "Assistant" ||
+          raw.specialty === "Dentist"
+        ? raw.specialty
+        : null;
   if (!specialty) return { ok: false, error: "Choose a specialty." };
   const location = readString(raw, "location").trim();
   if (location.length > 120) return { ok: false, error: "Location filter must be 120 characters or fewer." };
-  return { ok: true, filters: { audience, specialty, location } };
+  return { ok: true, filters: { audience, specialty, location, target } };
 }
 
 export function parseAdminEmailDraft(

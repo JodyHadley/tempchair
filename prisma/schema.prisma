@@ -142,6 +142,14 @@ model ClinicProfile {
   /// Test data marker. Only scripts/test-data/create.ts sets this to true; app paths never do.
   isTest            Boolean  @default(false) @map("is_test")
 
+  /// Site promotions and news. Default false so existing claimed clinics stay opted out.
+  marketingOptIn    Boolean   @default(false)
+  marketingOptInAt  DateTime?
+  /// Unguessable bearer token for one-click unsubscribe. Set for claimed clinics.
+  unsubscribeToken  String?   @unique
+  /// Set when the clinic unsubscribes from all non-essential email.
+  unsubscribedAt    DateTime?
+
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -266,4 +274,13 @@ model RateLimit {
   @@id([key, windowStart])
   @@index([windowStart])
   @@map("rate_limits")
+}
+
+/// Admin-controlled platform feature flags. Defaults stay on so existing behavior is unchanged.
+model FeatureFlag {
+  key       String   @id
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+
+  @@map("feature_flags")
 }

@@ -20,11 +20,14 @@ import { Menu, LogOut, LayoutDashboard, HelpCircle, X, MessageSquare } from "luc
 import { cn } from "@/lib/utils";
 import { useHelp } from "@/lib/help-context";
 import { useAuth } from "@/lib/auth-context";
+import { dashboardHrefForRole, headerShowsSignInButton } from "@/lib/auth/auth-user";
 import { Logo } from "@/components/layout/logo";
 import { getUnreadMessageCount } from "@/lib/db/message-actions";
+import { getPublicFeatureFlags } from "@/lib/feature-flags/actions";
+import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags/keys";
 
 const publicNav = [
-  { name: "Find Workers", href: "/workers" },
+  { name: "Find Dental Professionals", href: "/workers" },
   { name: "Find Jobs", href: "/jobs" },
   { name: "Clinics", href: "/clinics" },
   { name: "Pricing", href: "/pricing" },
@@ -36,8 +39,14 @@ const workerNav = [
 ];
 
 const clinicNav = [
-  { name: "Find Workers", href: "/workers" },
+  { name: "Find Dental Professionals", href: "/workers" },
   { name: "Dashboard", href: "/dashboard" },
+];
+
+const adminNav = [
+  { name: "Admin", href: "/admin" },
+  { name: "Find Workers", href: "/workers" },
+  { name: "Clinics", href: "/clinics" },
 ];
 
 const HELP_TIP_KEY = "help-tip-dismissed";
@@ -59,6 +68,7 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [helpTipOverride, setHelpTipOverride] = useState<boolean | null>(null);
   const [unread, setUnread] = useState<{ key: string; count: number } | null>(null);
+  const [messagesEnabled, setMessagesEnabled] = useState(DEFAULT_FEATURE_FLAGS.messages);
   const { user, isLoading, signOut } = useAuth();
   const { helpMode, toggleHelp } = useHelp();
   const router = useRouter();
@@ -74,7 +84,29 @@ export function Header() {
       : null;
   const unreadMessages = unread?.key === unreadKey ? unread.count : 0;
 
-  const navigation = !user ? publicNav : user.role === "worker" ? workerNav : clinicNav;
+  const navigation = !user
+    ? publicNav
+    : user.role === "worker"
+      ? workerNav
+      : user.role === "admin"
+        ? adminNav
+        : clinicNav;
+  const showSignIn = headerShowsSignInButton(user, isLoading);
+  const accountHref = dashboardHrefForRole(user?.role);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPublicFeatureFlags()
+      .then((flags) => {
+        if (!cancelled) setMessagesEnabled(flags.messages);
+      })
+      .catch(() => {
+        if (!cancelled) setMessagesEnabled(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!user || (user.role !== "worker" && user.role !== "clinic")) return;
@@ -129,12 +161,13 @@ export function Header() {
         <div className="hidden items-center gap-3 lg:flex">
           {isLoading ? (
             <div className="h-8 w-20" />
-          ) : user ? (
+          ) : user && !showSignIn ? (
             <>
+            {messagesEnabled && user.role !== "admin" ? (
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => router.push("/dashboard?tab=messages")}
+              onClick={() => router.push(`${accountHref}?tab=messages`)}
               title="Messages"
               className="relative gap-1.5"
             >
@@ -146,6 +179,7 @@ export function Header() {
                 </span>
               )}
             </Button>
+            ) : null}
             <Button
               variant={helpMode ? "default" : "ghost"}
               size="sm"
@@ -183,10 +217,10 @@ export function Header() {
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={() => router.push("/dashboard")}
+                  onClick={() => router.push(accountHref)}
                 >
                   <LayoutDashboard className="h-4 w-4" />
-                  Dashboard
+                  {user.role === "admin" ? "Admin" : "Dashboard"}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={signOut}>
@@ -263,19 +297,21 @@ export function Header() {
                 </nav>
 
                 <div className="flex flex-col gap-3 border-t pt-4">
-                  {user ? (
+                  {user && !showSignIn ? (
                     <>
+                      {messagesEnabled && user.role !== "admin" ? (
                       <Button
                         variant="outline"
                         onClick={() => {
                           setMobileOpen(false);
-                          router.push("/dashboard?tab=messages");
+                          router.push(`${accountHref}?tab=messages`);
                         }}
                       >
                         <MessageSquare className="mr-2 h-4 w-4" />
                         Messages
                         {unreadMessages > 0 ? ` (${unreadMessages})` : ""}
                       </Button>
+                      ) : null}
                       <Button
                         variant={helpMode ? "default" : "outline"}
                         onClick={() => {

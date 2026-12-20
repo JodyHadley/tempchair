@@ -171,7 +171,7 @@ test("signup checkboxes map to worker consent and default markup opts into job a
   assert.match(consent, /Email me when new dental jobs match my profile/);
   assert.match(consent, /Email me TempChair tips, updates, and promotions/);
   const signup = fs.readFileSync(path.join(root, "src/app/(auth)/sign-up/page.tsx"), "utf8");
-  assert.match(signup, /role === "worker" \? <EmailConsentFields \/> : null/);
+  assert.match(signup, /role === "worker" \? <EmailConsentFields \/> : <EmailConsentFields includeJobAlerts=\{false\} \/>/);
   const google = fs.readFileSync(path.join(root, "src/components/auth/google-profile-setup.tsx"), "utf8");
   assert.match(google, /const \[jobAlertsOptIn, setJobAlertsOptIn\] = useState\(true\)/);
   assert.match(google, /const \[marketingOptIn, setMarketingOptIn\] = useState\(false\)/);
@@ -344,19 +344,20 @@ test("admin audience filter excludes test, suppressed, and the wrong opt-in list
   const pool = [promo, alerts, both, testWorker, suppressedWorker, unsubscribed];
   const suppressed = new Set(["sup@example.com"]);
 
-  const marketing = filterAdminAudience(pool, { audience: "marketing", specialty: "All", location: "" }, suppressed).map((row) => row.id);
+  const marketing = filterAdminAudience(pool, { audience: "marketing", specialty: "All", location: "", target: "professionals" }, suppressed).map((row) => row.id);
   assert.deepEqual(marketing.sort(), ["both", "promo"]);
 
-  const hygienists = filterAdminAudience(pool, { audience: "job_alerts", specialty: "Hygienist", location: "Boise" }, suppressed).map((row) => row.id);
+  const hygienists = filterAdminAudience(pool, { audience: "job_alerts", specialty: "Hygienist", location: "Boise", target: "professionals" }, suppressed).map((row) => row.id);
   assert.deepEqual(hygienists, ["both"]);
-  const anyCity = filterAdminAudience(pool, { audience: "job_alerts", specialty: "Hygienist", location: "" }, suppressed).map((row) => row.id);
+  const anyCity = filterAdminAudience(pool, { audience: "job_alerts", specialty: "Hygienist", location: "", target: "professionals" }, suppressed).map((row) => row.id);
   assert.deepEqual(anyCity.sort(), ["alerts", "both"]);
   assert.equal(matchesLocationFilter("Meridian, ID", "Boise"), false);
   assert.equal(matchesLocationFilter("Meridian, ID", "Idaho"), true);
   assert.equal(matchesLocationFilter("", "Boise"), true);
 
-  const dentists = filterAdminAudience(pool, { audience: "marketing", specialty: "Dentist", location: "ID" }, suppressed).map((row) => row.id);
+  const dentists = filterAdminAudience(pool, { audience: "marketing", specialty: "Dentist", location: "ID", target: "professionals" }, suppressed).map((row) => row.id);
   assert.deepEqual(dentists, ["promo"]);
+  assert.deepEqual(filterAdminAudience(pool, { audience: "marketing", specialty: "All", location: "", target: "clinics" }, suppressed), []);
 });
 
 test("job and promotional mail include one-click headers, address, and unsubscribe links", () => {
@@ -413,6 +414,8 @@ test("job and promotional mail include one-click headers, address, and unsubscri
     const chunks = chunkItems(Array.from({ length: 250 }, (_, index) => index), RESEND_BATCH_LIMIT);
     assert.deepEqual(chunks.map((chunk) => chunk.length), [100, 100, 50]);
     assert.equal(parseAdminEmailDraft({ audience: "marketing", specialty: "All", location: "", kind: "promotion", subject: "Hi", message: "Body" }).ok, true);
+    assert.equal(parseAdminEmailDraft({ target: "clinics", audience: "marketing", specialty: "All", location: "", kind: "promotion", subject: "Hi", message: "Body" }).ok, true);
+    assert.equal(parseAdminEmailDraft({ target: "both", audience: "marketing", specialty: "Hygienist", location: "Boise", kind: "promotion", subject: "Hi", message: "Body" }).ok, true);
   } finally {
     if (previousFrom === undefined) delete process.env.EMAIL_MARKETING_FROM;
     else process.env.EMAIL_MARKETING_FROM = previousFrom;
@@ -435,4 +438,11 @@ test("migration enables RLS and privacy describes the live unsubscribe path", ()
   assert.match(privacy, /Email Preferences/);
   assert.match(privacy, /one-click unsubscribe/);
   assert.match(privacy, /job-match alerts/);
+  assert.match(privacy, /claimed dental clinics/);
+  assert.match(privacy, /Unclaimed directory listings are never emailed/);
+
+  const clinicSql = fs.readFileSync(path.join(root, "prisma/migrations/5_clinic_email_preferences/migration.sql"), "utf8");
+  assert.match(clinicSql, /ADD COLUMN IF NOT EXISTS "marketingOptIn" BOOLEAN NOT NULL DEFAULT false/);
+  assert.match(clinicSql, /WHERE "claimed" = true/);
+  assert.match(clinicSql, /CREATE UNIQUE INDEX IF NOT EXISTS "clinic_profiles_unsubscribeToken_key"/);
 });

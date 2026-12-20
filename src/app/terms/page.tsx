@@ -30,7 +30,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-lg font-semibold text-foreground">2. Description of Service</h2>
           <p className="mt-2">
-            TempChair is an online marketplace that connects dental clinics (&quot;Clinics&quot;) with dental professionals including hygienists, dental assistants, and dentists (&quot;Workers&quot;) for temporary and permanent staffing positions. We facilitate connections but are not a staffing agency and do not employ Workers.
+            TempChair is an online marketplace that connects dental clinics (&quot;Clinics&quot;) with dental professionals including hygienists, dental assistants, and dentists (&quot;Dental Professionals&quot;) for temporary and permanent staffing positions. We facilitate connections but are not a staffing agency and do not employ Dental Professionals.
           </p>
         </section>
 
@@ -43,7 +43,7 @@ export default function TermsPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-foreground">4. User Responsibilities</h2>
-          <h3 className="mt-3 font-medium text-foreground">For Workers:</h3>
+          <h3 className="mt-3 font-medium text-foreground">For Dental Professionals:</h3>
           <ul className="mt-2 list-disc pl-5 space-y-1">
             <li>You are responsible for maintaining valid licenses, certifications, and credentials required for your profession.</li>
             <li>You represent that all information in your profile is accurate and current.</li>
@@ -52,17 +52,17 @@ export default function TermsPage() {
           </ul>
           <h3 className="mt-3 font-medium text-foreground">For Clinics:</h3>
           <ul className="mt-2 list-disc pl-5 space-y-1">
-            <li>You are responsible for verifying credentials and performing background checks on Workers before they begin work.</li>
+            <li>You are responsible for verifying credentials and performing background checks on Dental Professionals before they begin work.</li>
             <li>You represent that all job postings are accurate and comply with applicable employment laws.</li>
             <li>You are responsible for providing a safe working environment.</li>
-            <li>You agree to pay Workers directly for services rendered at the agreed-upon rate.</li>
+            <li>You agree to pay Dental Professionals directly for services rendered at the agreed-upon rate.</li>
           </ul>
         </section>
 
         <section>
           <h2 className="text-lg font-semibold text-foreground">5. Fees and Payment</h2>
           <p className="mt-2">
-            Worker accounts are free. Clinics are charged fees for posting positions and for premium features as described on our <Link href="/pricing" className="text-primary hover:underline">Pricing page</Link>. All fees are non-refundable unless otherwise stated. Payment terms are subject to change with 30 days notice.
+            Dental Professional accounts are free. Clinics are charged fees for posting positions and for premium features as described on our <Link href="/pricing" className="text-primary hover:underline">Pricing page</Link>. All fees are non-refundable unless otherwise stated. Payment terms are subject to change with 30 days notice.
           </p>
         </section>
 
@@ -76,14 +76,14 @@ export default function TermsPage() {
         <section>
           <h2 className="text-lg font-semibold text-foreground">7. Credential Storage</h2>
           <p className="mt-2">
-            Workers may upload credentials, licenses, and certifications to the Platform. While we take reasonable measures to protect uploaded documents, we do not verify the authenticity of uploaded credentials unless explicitly stated. Clinics are responsible for independently verifying all credentials.
+            Dental Professionals may upload credentials, licenses, and certifications to the Platform. While we take reasonable measures to protect uploaded documents, we do not verify the authenticity of uploaded credentials unless explicitly stated. Clinics are responsible for independently verifying all credentials.
           </p>
         </section>
 
         <section>
           <h2 className="text-lg font-semibold text-foreground">8. Messaging</h2>
           <p className="mt-2">
-            The Platform provides messaging between Workers and Clinics. You agree not to use messaging for spam, harassment, solicitation of services outside the Platform, or any unlawful purpose. We may monitor messages for safety and compliance purposes.
+            The Platform provides messaging between Dental Professionals and Clinics. You agree not to use messaging for spam, harassment, solicitation of services outside the Platform, or any unlawful purpose. We may monitor messages for safety and compliance purposes.
           </p>
         </section>
 
@@ -97,7 +97,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-lg font-semibold text-foreground">10. Limitation of Liability</h2>
           <p className="mt-2">
-            TempChair is a marketplace and does not employ Workers or operate dental clinics. We are not responsible for the quality of work performed, workplace conditions, payment disputes between Users, or the accuracy of credentials or reviews. To the maximum extent permitted by law, TempChair shall not be liable for any indirect, incidental, special, or consequential damages.
+            TempChair is a marketplace and does not employ Dental Professionals or operate dental clinics. We are not responsible for the quality of work performed, workplace conditions, payment disputes between Users, or the accuracy of credentials or reviews. To the maximum extent permitted by law, TempChair shall not be liable for any indirect, incidental, special, or consequential damages.
           </p>
         </section>
 
