@@ -18,6 +18,8 @@ import { emailLogoHtml } from "@/lib/email/logo";
 import { emailReplyTo } from "@/lib/email/core";
 import { notifyMatchingWorkers, workerEmailSuppressed } from "@/lib/email/deliver";
 import { applicationGuardError, expiredOpenJobsWhere } from "@/lib/jobs/expiration";
+import { getFeatureFlags, featureDisabledResult } from "@/lib/feature-flags/store";
+import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags/keys";
 
 export async function getWorkerDashboardData(workerId: string) {
   await requireWorker(workerId);
@@ -56,7 +58,19 @@ export async function getWorkerDashboardData(workerId: string) {
     emailSuppressed = await workerEmailSuppressed(workerRow.email);
   }
 
-  return { worker, applications, reviews, reviewsGiven, credentials, emailSuppressed };
+  const featureFlags = await getFeatureFlags().catch(() => ({ ...DEFAULT_FEATURE_FLAGS }));
+
+  return {
+    worker,
+    applications: featureFlags.messages
+      ? applications
+      : applications.map((application) => ({ ...application, messages: [] })),
+    reviews: featureFlags.reviews ? reviews : [],
+    reviewsGiven: featureFlags.reviews ? reviewsGiven : [],
+    credentials: featureFlags.credentials ? credentials : [],
+    emailSuppressed,
+    featureFlags,
+  };
 }
 
 export async function getClinicDashboardData(clinicId: string) {
@@ -176,7 +190,31 @@ export async function getClinicDashboardData(clinicId: string) {
     }));
   }
 
-  return { clinic, jobs, reviews, reviewsGiven, marketRates, marketName, isPremium, trialDaysLeft };
+  const featureFlags = await getFeatureFlags().catch(() => ({ ...DEFAULT_FEATURE_FLAGS }));
+
+  const gatedJobs = jobs.map((job) => ({
+    ...job,
+    applications: job.applications.map((application) => ({
+      ...application,
+      messages: featureFlags.messages ? application.messages : [],
+      worker: {
+        ...application.worker,
+        credentials: featureFlags.credentials ? application.worker.credentials : [],
+      },
+    })),
+  }));
+
+  return {
+    clinic,
+    jobs: gatedJobs,
+    reviews: featureFlags.reviews ? reviews : [],
+    reviewsGiven: featureFlags.reviews ? reviewsGiven : [],
+    marketRates,
+    marketName,
+    isPremium,
+    trialDaysLeft,
+    featureFlags,
+  };
 }
 
 export async function updateReview(
@@ -188,6 +226,8 @@ export async function updateReview(
   },
 ) {
   try {
+  const disabled = await featureDisabledResult("reviews");
+  if (disabled) return disabled;
   const session = await requireSession();
   const existing = await prisma.review.findUnique({ where: { id: reviewId } });
   if (!existing) return { success: false, error: "Review not found." };
@@ -333,6 +373,8 @@ export async function submitReview(data: {
   isPrivate: boolean;
 }) {
   try {
+  const disabled = await featureDisabledResult("reviews");
+  if (disabled) return disabled;
   const session = await requireSession();
   if (session.role === "worker") {
     if (data.fromWorkerId !== session.profileId || data.fromRole !== "worker") {

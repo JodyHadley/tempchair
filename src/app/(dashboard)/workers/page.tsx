@@ -9,6 +9,8 @@ import { createMetadata } from "@/lib/seo";
 import { getDirectoryViewer } from "@/lib/access/directory-viewer";
 import { loadDirectoryWorkers } from "@/lib/access/directory-queries";
 import { workerDirectoryPrompt } from "@/lib/access/directory-access";
+import { getFeatureFlags } from "@/lib/feature-flags/store";
+import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags/keys";
 import {
   SignedOutDirectoryBanner,
   UnpaidClinicWorkerBanner,
@@ -25,6 +27,7 @@ export const metadata: Metadata = createMetadata({
 export default async function WorkersPage() {
   const viewer = await getDirectoryViewer();
   const workers = await loadDirectoryWorkers(viewer);
+  const flags = await getFeatureFlags().catch(() => ({ ...DEFAULT_FEATURE_FLAGS }));
   const prompt = workerDirectoryPrompt(viewer);
 
   let cta: { href: string; label: string } = {
@@ -72,7 +75,7 @@ export default async function WorkersPage() {
             <p>No professionals listed yet. Check back soon.</p>
           </div>
         ) : (
-          <WorkersDirectory workers={workers} />
+          <WorkersDirectory workers={workers} reviewsEnabled={flags.reviews} />
         )}
       </div>
     </div>

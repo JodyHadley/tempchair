@@ -1,6 +1,7 @@
 import { prisma } from "./prisma";
 import type { UserRole } from "@/generated/prisma/client";
 import { publicOpenJobsWhere, selectPublicOpenJobs } from "@/lib/jobs/expiration";
+import { isFeatureEnabled } from "@/lib/feature-flags/store";
 
 // ── Worker Queries ──────────────────────────────────────────
 
@@ -30,6 +31,9 @@ export async function getClaimedClinics() {
 }
 
 export async function getUnclaimedClinics() {
+  if (!(await isFeatureEnabled("unclaimed_offices"))) {
+    return [];
+  }
   return prisma.clinicProfile.findMany({
     where: { claimed: false },
     orderBy: { name: "asc" },
