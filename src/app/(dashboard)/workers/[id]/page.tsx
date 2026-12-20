@@ -16,8 +16,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { MapPin, Star, Clock } from "lucide-react";
-import { getFeatureFlags } from "@/lib/feature-flags/store";
-import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags/keys";
 
 export const metadata: Metadata = createMetadata({
   title: "Professional profile",
@@ -35,7 +33,6 @@ export default async function WorkerDetailPage({
   const viewer = await getDirectoryViewer();
   const worker = await loadDirectoryWorker(viewer, id);
   if (!worker) notFound();
-  const flags = await getFeatureFlags().catch(() => ({ ...DEFAULT_FEATURE_FLAGS }));
 
   const prompt = worker.access === "full" ? null : workerDirectoryPrompt(viewer);
   const name = `${worker.firstName} ${worker.lastName}`.trim();
@@ -84,12 +81,10 @@ export default async function WorkerDetailPage({
                     <MapPin className="h-4 w-4" />
                     {worker.location}
                   </span>
-                  {flags.reviews ? (
-                    <span className="flex items-center gap-1">
-                      <Star className="h-4 w-4 fill-primary text-primary" />
-                      {worker.rating} ({worker.reviewCount})
-                    </span>
-                  ) : null}
+                  <span className="flex items-center gap-1">
+                    <Star className="h-4 w-4 fill-primary text-primary" />
+                    {worker.rating} ({worker.reviewCount})
+                  </span>
                   <span className="flex items-center gap-1">
                     <Clock className="h-4 w-4" />
                     {worker.availability}

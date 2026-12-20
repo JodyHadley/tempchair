@@ -13,8 +13,6 @@ import { getDirectoryViewer } from "@/lib/access/directory-viewer";
 import { loadDirectoryJobs } from "@/lib/access/directory-queries";
 import { canViewJobListings } from "@/lib/access/directory-access";
 import { AuthGate } from "@/components/access/auth-gate";
-import { getFeatureFlags } from "@/lib/feature-flags/store";
-import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags/keys";
 
 export const metadata: Metadata = createMetadata({
   title: "Open Dental Positions",
@@ -96,7 +94,6 @@ export default async function JobsPage() {
           clinic: { select: { name: true, location: true, rating: true, reviewCount: true } },
         },
       });
-      const flags = await getFeatureFlags().catch(() => ({ ...DEFAULT_FEATURE_FLAGS }));
       bookedJobs = bookedJobRecords.map((job) => ({
         id: job.id,
         title: job.title,
@@ -112,8 +109,8 @@ export default async function JobsPage() {
         clinic: {
           name: job.clinic.name,
           location: job.clinic.location,
-          rating: flags.reviews ? job.clinic.rating : 0,
-          reviewCount: flags.reviews ? job.clinic.reviewCount : 0,
+          rating: job.clinic.rating,
+          reviewCount: job.clinic.reviewCount,
         },
       }));
     }

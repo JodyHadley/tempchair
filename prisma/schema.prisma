@@ -275,12 +275,3 @@ model RateLimit {
   @@index([windowStart])
   @@map("rate_limits")
 }
-
-/// Admin-controlled platform feature flags. Defaults stay on so existing behavior is unchanged.
-model FeatureFlag {
-  key       String   @id
-  enabled   Boolean  @default(true)
-  updatedAt DateTime @updatedAt
-
-  @@map("feature_flags")
-}

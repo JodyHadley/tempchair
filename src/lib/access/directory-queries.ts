@@ -19,8 +19,6 @@ import {
   type WorkerDirectoryItem,
   type WorkerFullRecord,
 } from "@/lib/access/directory-serialize";
-import { getFeatureFlags } from "@/lib/feature-flags/store";
-import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags/keys";
 
 const WORKER_NAME_SELECT = {
   id: true,
@@ -161,23 +159,13 @@ function toJobRecord(job: {
   };
 }
 
-async function loadFlags() {
-  return getFeatureFlags().catch(() => ({ ...DEFAULT_FEATURE_FLAGS }));
-}
-
-function hideReviews<T extends { rating: number; reviewCount: number }>(row: T, reviewsEnabled: boolean): T {
-  if (reviewsEnabled) return row;
-  return { ...row, rating: 0, reviewCount: 0 };
-}
-
 export async function loadDirectoryWorkers(viewer: DirectoryViewer): Promise<WorkerDirectoryItem[]> {
-  const flags = await loadFlags();
   if (canViewAnyFullWorkerProfiles(viewer)) {
     const rows = await prisma.workerProfile.findMany({
       orderBy: { rating: "desc" },
       select: WORKER_FULL_SELECT,
     });
-    return rows.map((row) => serializeWorkerForViewer(hideReviews(toWorkerFull(row), flags.reviews), viewer));
+    return rows.map((row) => serializeWorkerForViewer(toWorkerFull(row), viewer));
   }
 
   const rows = await prisma.workerProfile.findMany({
@@ -192,7 +180,7 @@ export async function loadDirectoryWorkers(viewer: DirectoryViewer): Promise<Wor
     });
     return rows.map((row) => {
       if (own && row.id === own.id) {
-        return serializeWorkerForViewer(hideReviews(toWorkerFull(own), flags.reviews), viewer);
+        return serializeWorkerForViewer(toWorkerFull(own), viewer);
       }
       return serializeWorkerForViewer(toWorkerFull(row), viewer);
     });
@@ -205,13 +193,12 @@ export async function loadDirectoryWorker(
   viewer: DirectoryViewer,
   id: string,
 ): Promise<WorkerDirectoryItem | null> {
-  const flags = await loadFlags();
   if (canViewFullWorkerProfile(viewer, id)) {
     const row = await prisma.workerProfile.findUnique({
       where: { id },
       select: WORKER_FULL_SELECT,
     });
-    return row ? serializeWorkerForViewer(hideReviews(toWorkerFull(row), flags.reviews), viewer) : null;
+    return row ? serializeWorkerForViewer(toWorkerFull(row), viewer) : null;
   }
 
   const row = await prisma.workerProfile.findUnique({
@@ -222,22 +209,15 @@ export async function loadDirectoryWorker(
 }
 
 export async function loadDirectoryClinics(viewer: DirectoryViewer): Promise<ClinicDirectoryItem[]> {
-  const flags = await loadFlags();
-  const claimedOnly = flags.unclaimed_offices ? {} : { claimed: true };
-
   if (canViewFullClinicDetails(viewer)) {
     const rows = await prisma.clinicProfile.findMany({
-      where: claimedOnly,
       orderBy: { name: "asc" },
       select: CLINIC_FULL_SELECT,
     });
-    return rows.map((row) =>
-      serializeClinicForViewer(hideReviews(toClinicFull(row), flags.reviews), viewer),
-    );
+    return rows.map((row) => serializeClinicForViewer(toClinicFull(row), viewer));
   }
 
   const rows = await prisma.clinicProfile.findMany({
-    where: claimedOnly,
     orderBy: { name: "asc" },
     select: CLINIC_NAME_SELECT,
   });
@@ -248,24 +228,19 @@ export async function loadDirectoryClinic(
   viewer: DirectoryViewer,
   id: string,
 ): Promise<ClinicDirectoryItem | null> {
-  const flags = await loadFlags();
   if (canViewFullClinicDetails(viewer)) {
     const row = await prisma.clinicProfile.findUnique({
       where: { id },
       select: CLINIC_FULL_SELECT,
     });
-    if (!row) return null;
-    if (!flags.unclaimed_offices && !row.claimed && !viewer.isAdmin) return null;
-    return serializeClinicForViewer(hideReviews(toClinicFull(row), flags.reviews), viewer);
+    return row ? serializeClinicForViewer(toClinicFull(row), viewer) : null;
   }
 
   const row = await prisma.clinicProfile.findUnique({
     where: { id },
-    select: { ...CLINIC_NAME_SELECT, claimed: true },
+    select: CLINIC_NAME_SELECT,
   });
-  if (!row) return null;
-  if (!flags.unclaimed_offices && !row.claimed && !viewer.isAdmin) return null;
-  return serializeClinicForViewer(toClinicFull(row), viewer);
+  return row ? serializeClinicForViewer(toClinicFull(row), viewer) : null;
 }
 
 export async function loadDirectoryJobs(viewer: DirectoryViewer): Promise<JobDirectoryRecord[] | null> {
@@ -281,12 +256,7 @@ export async function loadDirectoryJobs(viewer: DirectoryViewer): Promise<JobDir
     },
     orderBy: { createdAt: "desc" },
   });
-  const flags = await loadFlags();
-  const open = selectPublicOpenJobs(jobs, now).map((job) => {
-    const record = toJobRecord(job);
-    if (flags.reviews) return record;
-    return { ...record, clinic: { ...record.clinic, rating: 0, reviewCount: 0 } };
-  });
+  const open = selectPublicOpenJobs(jobs, now).map(toJobRecord);
   return serializeJobsForViewer(open, viewer);
 }
 
@@ -305,8 +275,5 @@ export async function loadDirectoryJob(
     },
   });
   if (!job) return null;
-  const flags = await loadFlags();
-  const record = toJobRecord(job);
-  if (flags.reviews) return record;
-  return { ...record, clinic: { ...record.clinic, rating: 0, reviewCount: 0 } };
+  return toJobRecord(job);
 }

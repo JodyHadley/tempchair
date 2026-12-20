@@ -17,7 +17,6 @@ import {
 import { toast } from "sonner";
 import { applyToJob } from "@/lib/db/actions";
 import { getWorkerCredentials } from "@/lib/db/credential-actions";
-import { getPublicFeatureFlags } from "@/lib/feature-flags/actions";
 import { ApplyCredentialWarning } from "@/components/dashboard/credential-trust";
 import { cn } from "@/lib/utils";
 
@@ -56,12 +55,8 @@ export function ApplyForm({
   const [credentials, setCredentials] = useState<
     { verified: boolean; expiresAt: Date | null; fileUrl: string | null }[]
   >([]);
-  const [credentialsEnabled, setCredentialsEnabled] = useState(true);
 
   useEffect(() => {
-    getPublicFeatureFlags()
-      .then((flags) => setCredentialsEnabled(flags.credentials))
-      .catch(() => setCredentialsEnabled(true));
     getWorkerCredentials(workerId)
       .then((creds) =>
         setCredentials(
@@ -174,7 +169,7 @@ export function ApplyForm({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {credentialsEnabled ? <ApplyCredentialWarning credentials={credentials} /> : null}
+          <ApplyCredentialWarning credentials={credentials} />
 
           {error && (
             <div className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">

@@ -3,22 +3,19 @@ export const dynamic = "force-dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getAdminDashboardData, getPendingCredentials } from "@/lib/db/admin-actions";
-import { getAdminFeatureFlags } from "@/lib/feature-flags/actions";
 import { AdminClinicList } from "@/components/admin/clinic-list";
 import { AdminCredentialList } from "@/components/admin/credential-list";
 import { AdminPasswordReset } from "@/components/admin/password-reset";
 import { AdminEmailComposer } from "@/components/admin/email-workers";
-import { AdminFeatureToggles } from "@/components/admin/feature-toggles";
 import { KpiDetailPanels } from "@/components/admin/kpi-detail-panels";
 import { marketingFromAddress, physicalMailingAddress, publicSiteUrl } from "@/lib/email/core";
 import { displayJobStatus, isExpiredOpenJob } from "@/lib/jobs/expiration";
 import { formatRelativePostedTime } from "@/lib/jobs/posted-time";
 
 export default async function AdminPage() {
-  const [data, pendingCreds, featureFlags] = await Promise.all([
+  const [data, pendingCreds] = await Promise.all([
     getAdminDashboardData(),
     getPendingCredentials(),
-    getAdminFeatureFlags(),
   ]);
 
   const { metrics, workers, clinics, jobs } = data;
@@ -29,10 +26,6 @@ export default async function AdminPage() {
 
       {/* Clickable KPI Cards with Detail Panels */}
       <KpiDetailPanels metrics={metrics} />
-
-      <div className="mt-8">
-        <AdminFeatureToggles initialFlags={featureFlags} />
-      </div>
 
       <div className="mt-8">
         <AdminEmailComposer
