@@ -2,15 +2,10 @@
 
 import { getSessionUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
+import { initialsFromDisplayName } from "@/lib/auth/auth-user";
+import type { ClientSession } from "@/lib/auth/client-session";
 
-export type ClientSession = {
-  signedIn: boolean;
-  role: "worker" | "clinic" | "admin" | null;
-  profileId: string | null;
-  isAdmin: boolean;
-  name: string | null;
-  initials: string | null;
-};
+export type { ClientSession };
 
 /**
  * Session for client UI, resolved on the server from the verified auth user and the
@@ -27,6 +22,8 @@ export async function getClientSession(): Promise<ClientSession> {
     initials = (await prisma.workerProfile.findUnique({ where: { id: session.profileId }, select: { initials: true } }))?.initials ?? null;
   } else if (session.profileId && session.role === "clinic") {
     initials = (await prisma.clinicProfile.findUnique({ where: { id: session.profileId }, select: { initials: true } }))?.initials ?? null;
+  } else if (session.isAdmin) {
+    initials = initialsFromDisplayName(session.name ?? session.email);
   }
   return {
     signedIn: true,
