@@ -3,54 +3,53 @@
 import { prisma } from "./prisma";
 import { stripe } from "@/lib/stripe/stripe";
 import { requireAdmin } from "@/lib/auth/session";
-import { isPublicOpenJob } from "@/lib/jobs/expiration";
+import { publicOpenJobsWhere, selectPublicOpenJobs } from "@/lib/jobs/expiration";
 
-function getDaysAgo(days: number) {
-  return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-}
-
-function formatDate(date: Date) {
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-export async function getSignupDetails() {
+export async function getWorkerDetails() {
   await requireAdmin();
 
-  const thirtyDaysAgo = getDaysAgo(30);
+  const workers = await prisma.workerProfile.findMany({
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      specialty: true,
+      location: true,
+      createdAt: true,
+    },
+  });
 
-  const [workers, clinics] = await Promise.all([
-    prisma.workerProfile.findMany({
-      orderBy: { createdAt: "desc" },
-      select: { id: true, firstName: true, lastName: true, email: true, specialty: true, location: true, createdAt: true },
-    }),
-    prisma.clinicProfile.findMany({
-      where: { claimed: true },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, name: true, email: true, location: true, premiumTier: true, premiumTrialEndsAt: true, createdAt: true },
-    }),
-  ]);
-
-  // Daily signups for last 30 days
-  const dailySignups: { date: string; workers: number; clinics: number }[] = [];
-  for (let i = 29; i >= 0; i--) {
-    const dayStart = new Date(getDaysAgo(i));
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(dayStart);
-    dayEnd.setHours(23, 59, 59, 999);
-
-    const dayWorkers = workers.filter((w) => new Date(w.createdAt) >= dayStart && new Date(w.createdAt) <= dayEnd).length;
-    const dayClinics = clinics.filter((c) => new Date(c.createdAt) >= dayStart && new Date(c.createdAt) <= dayEnd).length;
-
-    dailySignups.push({ date: formatDate(dayStart), workers: dayWorkers, clinics: dayClinics });
-  }
-
-  return { workers, clinics, dailySignups, totalWorkers: workers.length, totalClinics: clinics.length };
+  return { workers, totalWorkers: workers.length };
 }
 
-export async function getJobDetails() {
+export async function getActiveClinicDetails() {
   await requireAdmin();
 
+  const clinics = await prisma.clinicProfile.findMany({
+    where: { claimed: true },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      location: true,
+      premiumTier: true,
+      premiumTrialEndsAt: true,
+      createdAt: true,
+    },
+  });
+
+  return { clinics, totalClinics: clinics.length };
+}
+
+export async function getOpenJobDetails() {
+  await requireAdmin();
+
+  const now = new Date();
   const jobs = await prisma.jobPosting.findMany({
+    where: publicOpenJobsWhere(now),
     orderBy: { createdAt: "desc" },
     include: {
       clinic: { select: { name: true, location: true } },
@@ -58,31 +57,15 @@ export async function getJobDetails() {
     },
   });
 
-  const now = new Date();
-  const byStatus = {
-    open: jobs.filter((j) => isPublicOpenJob(j, now)).length,
-    filled: jobs.filter((j) => j.status === "filled").length,
-    completed: jobs.filter((j) => j.status === "completed").length,
-    cancelled: jobs.filter((j) => j.status === "cancelled").length,
-  };
-
-  const byType = {
-    Hygienist: jobs.filter((j) => j.type === "Hygienist").length,
-    Assistant: jobs.filter((j) => j.type === "Assistant").length,
-    Dentist: jobs.filter((j) => j.type === "Dentist").length,
-  };
-
-  const avgApplicants = jobs.length > 0
-    ? Math.round((jobs.reduce((sum, j) => sum + j._count.applications, 0) / jobs.length) * 10) / 10
-    : 0;
-
-  return { jobs, byStatus, byType, avgApplicants, total: jobs.length };
+  const openJobs = selectPublicOpenJobs(jobs, now);
+  return { jobs: openJobs, total: openJobs.length };
 }
 
-export async function getApplicationDetails() {
+export async function getPendingApplicationDetails() {
   await requireAdmin();
 
   const applications = await prisma.application.findMany({
+    where: { status: "pending" },
     orderBy: { createdAt: "desc" },
     include: {
       worker: { select: { firstName: true, lastName: true, specialty: true } },
@@ -90,17 +73,7 @@ export async function getApplicationDetails() {
     },
   });
 
-  const byStatus = {
-    pending: applications.filter((a) => a.status === "pending").length,
-    accepted: applications.filter((a) => a.status === "accepted").length,
-    rejected: applications.filter((a) => a.status === "rejected").length,
-    withdrawn: applications.filter((a) => a.status === "withdrawn").length,
-  };
-
-  const total = applications.length;
-  const acceptRate = total > 0 ? Math.round((byStatus.accepted / total) * 100) : 0;
-
-  return { applications, byStatus, total, acceptRate };
+  return { applications, total: applications.length };
 }
 
 export async function getRevenueDetails() {
@@ -128,7 +101,6 @@ export async function getRevenueDetails() {
       email: c.billing_details?.email || null,
     }));
 
-    // Group by month
     const byMonth: Record<string, number> = {};
     charges.data.filter((c) => c.status === "succeeded").forEach((c) => {
       const month = new Date(c.created * 1000).toLocaleDateString("en-US", { month: "short", year: "numeric" });
@@ -146,34 +118,150 @@ export async function getRevenueDetails() {
   return { payments, monthlyRevenue, totalRevenue, postingRevenue, premiumRevenue };
 }
 
-export async function getEngagementDetails() {
+export async function getPremiumSubscriptionDetails() {
   await requireAdmin();
 
-  const [messages, reviews, credentials] = await Promise.all([
+  const now = new Date();
+  const clinics = await prisma.clinicProfile.findMany({
+    where: {
+      claimed: true,
+      OR: [
+        { premiumTier: true },
+        { premiumTrialEndsAt: { gt: now } },
+      ],
+    },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      location: true,
+      premiumTier: true,
+      premiumTrialEndsAt: true,
+      stripeCustomerId: true,
+    },
+  });
+
+  let subscriptions: {
+    id: string;
+    status: string;
+    customerId: string | null;
+    email: string | null;
+    currentPeriodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+  }[] = [];
+
+  try {
+    const subs = await stripe.subscriptions.list({
+      status: "active",
+      limit: 100,
+      expand: ["data.customer"],
+    });
+    subscriptions = subs.data.map((sub) => {
+      const customer = sub.customer;
+      const customerId = typeof customer === "string" ? customer : customer?.id ?? null;
+      const email =
+        typeof customer === "object" && customer && "email" in customer
+          ? customer.email ?? null
+          : null;
+      const periodEnd = sub.items.data[0]?.current_period_end;
+      return {
+        id: sub.id,
+        status: sub.status,
+        customerId,
+        email,
+        currentPeriodEnd: periodEnd
+          ? new Date(periodEnd * 1000).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })
+          : null,
+        cancelAtPeriodEnd: sub.cancel_at_period_end ?? false,
+      };
+    });
+  } catch {
+    // Stripe may fail
+  }
+
+  return { clinics, subscriptions, totalClinics: clinics.length, totalSubscriptions: subscriptions.length };
+}
+
+export async function getMessageDetails() {
+  await requireAdmin();
+
+  const [messages, totalMessages] = await Promise.all([
     prisma.message.findMany({
       orderBy: { createdAt: "desc" },
       take: 50,
       select: { id: true, senderRole: true, senderName: true, content: true, createdAt: true },
     }),
+    prisma.message.count(),
+  ]);
+
+  return { messages, totalMessages };
+}
+
+export async function getReviewDetails() {
+  await requireAdmin();
+
+  const [reviews, totalReviews] = await Promise.all([
     prisma.review.findMany({
       orderBy: { createdAt: "desc" },
       take: 50,
       select: { id: true, fromName: true, fromRole: true, toRole: true, rating: true, isPrivate: true, comment: true, date: true },
     }),
+    prisma.review.count(),
+  ]);
+
+  return { reviews, totalReviews };
+}
+
+export async function getCredentialDetails() {
+  await requireAdmin();
+
+  const [credentials, totalCredentials, verifiedCredentials] = await Promise.all([
     prisma.credential.findMany({
       orderBy: { createdAt: "desc" },
       take: 50,
-      include: { worker: { select: { firstName: true, lastName: true } } },
+      select: {
+        id: true,
+        type: true,
+        name: true,
+        number: true,
+        issuedBy: true,
+        expiresAt: true,
+        verified: true,
+        createdAt: true,
+        worker: { select: { firstName: true, lastName: true, specialty: true } },
+      },
     }),
+    prisma.credential.count(),
+    prisma.credential.count({ where: { verified: true } }),
   ]);
 
-  const totalMessages = await prisma.message.count();
-  const totalReviews = await prisma.review.count();
-  const totalCredentials = await prisma.credential.count();
-  const verifiedCredentials = await prisma.credential.count({ where: { verified: true } });
+  return { credentials, totalCredentials, verifiedCredentials };
+}
 
-  return {
-    messages, reviews, credentials,
-    totalMessages, totalReviews, totalCredentials, verifiedCredentials,
-  };
+export async function getUnclaimedClinicDetails() {
+  await requireAdmin();
+
+  const [clinics, totalUnclaimed] = await Promise.all([
+    prisma.clinicProfile.findMany({
+      where: { claimed: false },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        location: true,
+        address: true,
+        phone: true,
+        email: true,
+        createdAt: true,
+      },
+    }),
+    prisma.clinicProfile.count({ where: { claimed: false } }),
+  ]);
+
+  return { clinics, totalUnclaimed };
 }
