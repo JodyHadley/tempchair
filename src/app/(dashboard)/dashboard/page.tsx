@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { shouldRedirectDashboardToSignIn } from "@/lib/auth/sign-in-redirect";
 import { WorkerDashboard } from "@/components/dashboard/worker-dashboard";
 import { ClinicDashboard } from "@/components/dashboard/clinic-dashboard";
 import { GoogleProfileSetup } from "@/components/auth/google-profile-setup";
@@ -43,23 +44,36 @@ function LoadingSkeleton() {
 }
 
 export default function DashboardPage() {
-  const { user, isLoading, needsProfile, pendingAuthUser } = useAuth();
+  const { user, isLoading, needsProfile, pendingAuthUser, refreshSession } = useAuth();
   const router = useRouter();
   const [workerData, setWorkerData] = useState<WorkerData | null>(null);
   const [clinicData, setClinicData] = useState<ClinicData | null>(null);
   const [dataLoading, setDataLoading] = useState(true);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const sessionRefreshAttempted = useRef(false);
   const fetchKey = user && user.role !== "admin" ? `${user.role}:${user.id}` : null;
 
   useEffect(() => {
-    if (!isLoading && !user && !needsProfile) {
-      router.replace("/sign-in");
-    }
-    // Redirect admin users to /admin
     if (!isLoading && user?.role === "admin") {
       router.replace("/admin");
+      return;
     }
-  }, [isLoading, user, needsProfile, router]);
+    if (!isLoading && !user && !needsProfile && !sessionRefreshAttempted.current) {
+      sessionRefreshAttempted.current = true;
+      void refreshSession();
+      return;
+    }
+    if (
+      shouldRedirectDashboardToSignIn({
+        isLoading,
+        user,
+        needsProfile,
+        sessionRefreshAttempted: sessionRefreshAttempted.current,
+      })
+    ) {
+      router.replace("/sign-in");
+    }
+  }, [isLoading, user, needsProfile, refreshSession, router]);
 
   useEffect(() => {
     if (!user || user.role === "admin") return;
