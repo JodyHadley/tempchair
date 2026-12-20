@@ -27,7 +27,7 @@ export function ApplicationsTable({ applications }: { applications: Application[
       data={applications}
       getKey={(a) => a.id}
       searchKeys={["worker.firstName", "worker.lastName", "worker.email", "job.title", "job.clinic.name"]}
-      searchPlaceholder="Search by worker, job, or clinic..."
+      searchPlaceholder="Search by dental professional, job, or clinic..."
       filters={[
         {
           key: "status",
@@ -52,7 +52,7 @@ export function ApplicationsTable({ applications }: { applications: Application[
       columns={[
         {
           key: "worker.lastName",
-          label: "Worker",
+          label: "Dental Professional",
           sortable: true,
           render: (a) => (
             <div>

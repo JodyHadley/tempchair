@@ -25,7 +25,7 @@ export const metadata: Metadata = createMetadata({
 const tiers = [
   {
     name: "Professional",
-    audience: "For Dental Workers",
+    audience: "For Dental Professionals",
     price: "Free",
     priceSub: "Always free",
     icon: Users,
@@ -40,7 +40,7 @@ const tiers = [
       "Browse all open positions",
       "Apply to shifts and jobs",
       "Public ratings and reviews",
-      "See private reviews of clinics from other workers",
+      "See private reviews of clinics from other dental professionals",
       "Set your own availability and rate",
     ],
   },
@@ -52,7 +52,7 @@ const tiers = [
     icon: Building2,
     badge: null,
     description:
-      "Post positions, browse workers, and fill your chair — pay only when you post.",
+      "Post positions, browse dental professionals, and fill your chair — pay only when you post.",
     cta: "Get Started",
     ctaHref: "/sign-up?role=clinic",
     ctaVariant: "default" as const,
@@ -101,7 +101,7 @@ export default function PricingPage() {
             <span className="font-accent text-navy">Transparent</span> Pricing
           </h1>
           <p className="mt-4 text-lg text-muted-foreground">
-            Workers are always free. Clinics pay only when they need staff —
+            Dental professionals are always free. Clinics pay only when they need staff —
             no long-term contracts, no hidden fees.
           </p>
         </div>
@@ -196,7 +196,7 @@ export default function PricingPage() {
                 <p className="mt-3 text-3xl font-bold text-destructive/70">$80–150+</p>
                 <p className="text-sm text-muted-foreground">per placement + hourly markup</p>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  15–40% markup on worker rates, placement fees, long contracts
+                  15–40% markup on dental professional rates, placement fees, long contracts
                 </p>
               </CardContent>
             </Card>
@@ -206,7 +206,7 @@ export default function PricingPage() {
                 <p className="mt-1 text-3xl font-bold text-primary">$35</p>
                 <p className="text-sm text-muted-foreground">per posting, no markup</p>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Pay workers directly at fair rates. One flat fee per posting.
+                  Pay dental professionals directly at fair rates. One flat fee per posting.
                 </p>
               </CardContent>
             </Card>
@@ -234,7 +234,7 @@ export default function PricingPage() {
         <div className="mt-10 space-y-8">
           {[
             {
-              q: "Is it really free for workers?",
+              q: "Is it really free for dental professionals?",
               a: "Yes, 100%. Create your profile, browse jobs, apply to shifts, get rated — all free, always.",
             },
             {
@@ -243,15 +243,15 @@ export default function PricingPage() {
             },
             {
               q: "What's included in the private/blind reviews?",
-              a: "Premium clinics can write confidential reviews of workers that only other premium clinics can see. Workers can also write private reviews of clinics that only other workers can see (free for workers).",
+              a: "Premium clinics can write confidential reviews of dental professionals that only other premium clinics can see. Dental professionals can also write private reviews of clinics that only other dental professionals can see (free for dental professionals).",
             },
             {
               q: "Can I switch between Standard and Premium?",
               a: "Yes, upgrade or downgrade anytime. When you upgrade, you get immediate access to premium features.",
             },
             {
-              q: "Do you take a cut of the worker's pay?",
-              a: "No. Workers set their own rates and clinics pay them directly. We only charge the posting fee.",
+              q: "Do you take a cut of the dental professional's pay?",
+              a: "No. Dental professionals set their own rates and clinics pay them directly. We only charge the posting fee.",
             },
             {
               q: "Are there any introductory offers?",
@@ -276,7 +276,7 @@ export default function PricingPage() {
               Ready to Fill Your Chair?
             </h2>
             <p className="mt-3 text-lg text-white/75">
-              Join TempChair today — workers are free, clinics start at just $35.
+              Join TempChair today — dental professionals are free, clinics start at just $35.
             </p>
             <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
               <Link
@@ -286,7 +286,7 @@ export default function PricingPage() {
                   "w-full sm:w-auto",
                 )}
               >
-                Join as a Worker
+                Join as a Dental Professional
               </Link>
               <Link
                 href="/sign-up?role=clinic"

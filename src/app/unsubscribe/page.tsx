@@ -34,7 +34,7 @@ function InvalidLink({ error }: { error: string }) {
               We could not look up that link. Please try again in a few minutes.
             </p>
           ) : (
-            <p>The link is missing or no longer matches a dental professional profile.</p>
+            <p>The link is missing or no longer matches a TempChair account.</p>
           )}
           <p>
             If you still have a TempChair account,{" "}
@@ -93,6 +93,7 @@ export default async function UnsubscribePage({
       preview={false}
       message={message}
       error={error || null}
+      showJobAlerts={view.recipientKind !== "clinic"}
     />
   );
 }

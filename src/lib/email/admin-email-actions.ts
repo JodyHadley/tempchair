@@ -25,14 +25,14 @@ export async function sendAdminWorkerEmail(
     await requireAdmin();
     const confirm = input && typeof input === "object" ? (input as { confirm?: unknown }).confirm : undefined;
     if (!explicitSendConfirmed(confirm)) {
-      return { success: false, error: "Confirm the send before emailing workers." };
+      return { success: false, error: "Confirm the send before emailing recipients." };
     }
     const parsed = parseAdminEmailDraft(input);
     if (!parsed.ok) return { success: false, error: parsed.error };
     const result = await sendAdminCampaign(parsed.draft);
     if (result.unconfigured) return { success: false, error: "Email sending is not configured." };
     if (result.sent === 0 && result.failed === 0) {
-      return { success: false, error: "No matching dental professionals to email." };
+      return { success: false, error: "No matching recipients to email." };
     }
     if (result.sent === 0) return { success: false, error: "The email provider rejected the send." };
     return { success: true, sent: result.sent, failed: result.failed };

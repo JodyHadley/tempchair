@@ -164,7 +164,7 @@ export default function WelcomePage() {
                 icon: ShieldCheck,
                 title: "Verified Professionals",
                 description:
-                  "Every worker has a detailed profile with credentials, experience, and ratings from other clinics.",
+                  "Every dental professional has a detailed profile with credentials, experience, and ratings from other clinics.",
               },
               {
                 icon: Star,
@@ -182,7 +182,7 @@ export default function WelcomePage() {
                 icon: DollarSign,
                 title: "No Staffing Agency Fees",
                 description:
-                  "Pay workers directly at fair market rates. No middleman markup eating into your budget.",
+                  "Pay dental professionals directly at fair market rates. No middleman markup eating into your budget.",
               },
               {
                 icon: Users,
@@ -266,12 +266,12 @@ export default function WelcomePage() {
                 a: "Staffing agencies take a large markup. With TempChair, you connect directly with professionals and pay them fair market rates. You see their ratings, reviews, and credentials before you book.",
               },
               {
-                q: "How do I know the workers are qualified?",
+                q: "How do I know the dental professionals are qualified?",
                 a: "Every professional has a detailed profile with their credentials, certifications, and experience. Plus, you can see ratings and reviews from other clinics who have worked with them.",
               },
               {
                 q: "What if I need someone tomorrow?",
-                a: "Post your shift and available professionals in the area get notified immediately. Many of our workers are available on short notice.",
+                a: "Post your shift and available professionals in the area get notified immediately. Many of our dental professionals are available on short notice.",
               },
               {
                 q: "Is my clinic already listed?",
