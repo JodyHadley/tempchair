@@ -62,7 +62,7 @@ export function KpiDetailPanels({ metrics }: { metrics: KpiMetrics }) {
     <div className="space-y-6">
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <KpiCard icon={Users} value={metrics.totalWorkers} label="Workers" sub={metrics.recentWorkers > 0 ? `+${metrics.recentWorkers} this week` : undefined} active={activePanel === "signups"} onClick={() => toggle("signups")} />
+        <KpiCard icon={Users} value={metrics.totalWorkers} label="Dental Professionals" sub={metrics.recentWorkers > 0 ? `+${metrics.recentWorkers} this week` : undefined} active={activePanel === "signups"} onClick={() => toggle("signups")} />
         <KpiCard icon={Building2} value={metrics.claimedClinics} label="Active Clinics" sub={metrics.recentClinics > 0 ? `+${metrics.recentClinics} this week` : undefined} active={activePanel === "signups"} onClick={() => toggle("signups")} />
         <KpiCard icon={Briefcase} value={metrics.openJobs} label="Open Jobs" sub={`${metrics.totalJobs} total`} active={activePanel === "jobs"} onClick={() => toggle("jobs")} />
         <KpiCard icon={FileText} value={metrics.pendingApplications} label="Pending Apps" sub={`${metrics.totalApplications} total`} active={activePanel === "applications"} onClick={() => toggle("applications")} />
@@ -229,7 +229,7 @@ function SignupDetail({ data }: { data: SignupDetails }) {
 
       {/* Recent workers */}
       <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Workers ({data.totalWorkers})</p>
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Dental Professionals ({data.totalWorkers})</p>
         <div className="max-h-48 overflow-y-auto space-y-1">
           {data.workers.slice(0, 20).map((w) => (
             <div key={w.id} className="flex items-center justify-between text-xs border-b pb-1">

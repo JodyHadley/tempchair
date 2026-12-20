@@ -17,6 +17,7 @@ import { EditPositionForm } from "./edit-position-form";
 import { MessageThread } from "./message-thread";
 import { BillingTab } from "./billing-tab";
 import { ChangePassword } from "./change-password";
+import { ClinicEmailPreferences } from "./clinic-email-preferences";
 import { ApplicationRespondButtons } from "./application-respond-buttons";
 import { EmptyState } from "./empty-state";
 import { OnboardingChecklist } from "./onboarding-checklist";
@@ -77,6 +78,7 @@ const appStatusConfig: Record<StatusKey, { label: string; variant: "default" | "
 
 export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRefresh?: () => void }) {
   const { clinic, jobs, reviews, reviewsGiven, marketRates, marketName, isPremium, trialDaysLeft } = data;
+  const emailSuppressed = data.emailSuppressed ?? false;
   const flags = data.featureFlags ?? DEFAULT_FEATURE_FLAGS;
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -94,7 +96,8 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
         tabParam === "applications" ||
         tabParam === "positions" ||
         (tabParam === "reviews" && flags.reviews) ||
-        tabParam === "billing"
+        tabParam === "billing" ||
+        tabParam === "settings"
       ? tabParam
       : payment === "premium_success"
         ? "billing"
@@ -965,7 +968,12 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
 
         {/* Settings Tab */}
         <TabsContent value="settings">
-          <div className="max-w-lg">
+          <div className="max-w-lg space-y-6">
+            <ClinicEmailPreferences
+              marketingOptIn={clinic.marketingOptIn}
+              suppressed={emailSuppressed}
+              onSaved={onRefresh}
+            />
             <ChangePassword />
           </div>
         </TabsContent>

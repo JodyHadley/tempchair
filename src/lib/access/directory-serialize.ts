@@ -39,6 +39,10 @@ export const RESTRICTED_CLINIC_FIELDS = [
   "openJobs",
   "authUserId",
   "stripeCustomerId",
+  "unsubscribeToken",
+  "marketingOptIn",
+  "marketingOptInAt",
+  "unsubscribedAt",
 ] as const;
 
 export const RESTRICTED_JOB_FIELDS = [

@@ -13,7 +13,7 @@ export async function GET(
   const { id } = await params;
   const worker = await loadDirectoryWorker(viewer, id);
   if (!worker) {
-    return NextResponse.json({ error: "Worker not found.", code: "not_found" }, { status: 404 });
+    return NextResponse.json({ error: "Dental professional not found.", code: "not_found" }, { status: 404 });
   }
   return NextResponse.json({
     access: worker.access,

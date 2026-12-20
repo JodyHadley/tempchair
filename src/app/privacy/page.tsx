@@ -31,13 +31,13 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-semibold text-foreground">2. Information We Collect</h2>
           <h3 className="mt-3 font-medium text-foreground">Information You Provide:</h3>
           <ul className="mt-2 list-disc pl-5 space-y-1">
-            <li><strong>Account information:</strong> Name, email address, password, role (worker or clinic).</li>
-            <li><strong>Email preferences:</strong> Whether you opt in to job-match alerts and to TempChair tips, updates, and promotions, and the date you made each choice.</li>
-            <li><strong>Profile information:</strong> Specialty, location, bio, experience, hourly rate, availability, certifications (for workers). Clinic name, contact name, address, phone, description (for clinics).</li>
+            <li><strong>Account information:</strong> Name, email address, password, role (dental professional or clinic).</li>
+            <li><strong>Email preferences:</strong> Whether you opt in to job-match alerts (dental professionals) and to TempChair tips, updates, and promotions (dental professionals and claimed clinics), and the date you made each choice.</li>
+            <li><strong>Profile information:</strong> Specialty, location, bio, experience, hourly rate, availability, certifications (for dental professionals). Clinic name, contact name, address, phone, description (for clinics).</li>
             <li><strong>Credentials:</strong> Professional licenses, certifications, and supporting documents you upload.</li>
             <li><strong>Job postings:</strong> Position details, dates, hours, pay rates, descriptions.</li>
             <li><strong>Applications:</strong> Cover notes, application status.</li>
-            <li><strong>Messages:</strong> Content of messages between workers and clinics.</li>
+            <li><strong>Messages:</strong> Content of messages between dental professionals and clinics.</li>
             <li><strong>Reviews:</strong> Ratings, comments, and visibility preferences (public or private).</li>
           </ul>
           <h3 className="mt-3 font-medium text-foreground">Information Collected Automatically:</h3>
@@ -53,11 +53,11 @@ export default function PrivacyPage() {
           <ul className="mt-2 list-disc pl-5 space-y-1">
             <li>To create and manage your account.</li>
             <li>To display your profile to other users as appropriate for your role.</li>
-            <li>To facilitate job posting, applications, and matching between workers and clinics.</li>
-            <li>To enable messaging between workers and clinics.</li>
+            <li>To facilitate job posting, applications, and matching between dental professionals and clinics.</li>
+            <li>To enable messaging between dental professionals and clinics.</li>
             <li>To send email notifications about messages, applications, and account activity. These transactional messages are separate from the optional emails below.</li>
             <li>To send job-match alerts when a clinic posts an open shift that matches your specialty and location, if you opted in.</li>
-            <li>To send occasional TempChair tips, updates, and promotions, if you opted in.</li>
+            <li>To send occasional TempChair tips, updates, and promotions to opted-in dental professionals and claimed dental clinics. Unclaimed directory listings are never emailed.</li>
             <li>To calculate and display ratings and reviews.</li>
             <li>To provide market rate insights to premium clinics (aggregated, anonymized data).</li>
             <li>To securely store and share credentials when authorized.</li>
@@ -70,8 +70,8 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-semibold text-foreground">4. How We Share Your Information</h2>
           <p className="mt-2">We do not sell your personal information. We share information in these limited circumstances:</p>
           <ul className="mt-2 list-disc pl-5 space-y-1">
-            <li><strong>Between users:</strong> Worker profiles are visible to clinics. Clinic profiles are visible to workers. Credential documents are shared only with clinics that have accepted a worker&apos;s application.</li>
-            <li><strong>Private reviews:</strong> Private worker reviews of clinics are visible to other workers. Private clinic reviews of workers are visible only to other premium-tier clinics.</li>
+            <li><strong>Between users:</strong> Dental professional profiles are visible to clinics. Clinic profiles are visible to dental professionals. Credential documents are shared only with clinics that have accepted a dental professional&apos;s application.</li>
+            <li><strong>Private reviews:</strong> Private dental professional reviews of clinics are visible to other dental professionals. Private clinic reviews of dental professionals are visible only to other premium-tier clinics.</li>
             <li><strong>Service providers:</strong> We use Supabase (database and authentication), Vercel (hosting), and Resend (email notifications) to operate the Platform. These providers process data on our behalf under their respective privacy policies.</li>
             <li><strong>Legal requirements:</strong> We may disclose information if required by law, court order, or government request.</li>
             <li><strong>Business transfers:</strong> In connection with a merger, acquisition, or sale of assets.</li>
@@ -93,7 +93,7 @@ export default function PrivacyPage() {
             <li><strong>Update</strong> your profile and account information at any time.</li>
             <li><strong>Delete</strong> your uploaded credentials.</li>
             <li><strong>Request deletion</strong> of your account and associated data by contacting us.</li>
-            <li><strong>Opt out</strong> of job-match alerts, promotional emails, or both at any time. Signed-in dental professionals can use Email Preferences in the dashboard Settings tab (<Link href="/dashboard?tab=settings" className="text-primary hover:underline">open Settings</Link>). Every job-match and promotional email includes a one-click unsubscribe link that works without signing in, plus our physical mailing address. Unsubscribing from all non-essential email is stored with your email address, so it stays in effect if you delete your account and register again. You can opt back in from Email Preferences or from that unsubscribe link.</li>
+            <li><strong>Opt out</strong> of job-match alerts, promotional emails, or both at any time. Signed-in dental professionals and claimed clinics can use Email Preferences in the dashboard Settings tab (<Link href="/dashboard?tab=settings" className="text-primary hover:underline">open Settings</Link>). Every job-match and promotional email includes a one-click unsubscribe link that works without signing in, plus our physical mailing address. Unsubscribing from all non-essential email is stored with your email address, so it stays in effect if you delete your account and register again. You can opt back in from Email Preferences or from that unsubscribe link.</li>
           </ul>
         </section>
 

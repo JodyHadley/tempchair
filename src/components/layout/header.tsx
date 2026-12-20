@@ -27,7 +27,7 @@ import { getPublicFeatureFlags } from "@/lib/feature-flags/actions";
 import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags/keys";
 
 const publicNav = [
-  { name: "Find Workers", href: "/workers" },
+  { name: "Find Dental Professionals", href: "/workers" },
   { name: "Find Jobs", href: "/jobs" },
   { name: "Clinics", href: "/clinics" },
   { name: "Pricing", href: "/pricing" },
@@ -39,7 +39,7 @@ const workerNav = [
 ];
 
 const clinicNav = [
-  { name: "Find Workers", href: "/workers" },
+  { name: "Find Dental Professionals", href: "/workers" },
   { name: "Dashboard", href: "/dashboard" },
 ];
 

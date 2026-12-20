@@ -165,7 +165,7 @@ export function ReviewForm({
               placeholder={
                 isPrivate
                   ? "Be candid — this review is only visible to other " +
-                    (fromRole === "clinic" ? "premium clinics" : "workers") +
+                    (fromRole === "clinic" ? "premium clinics" : "dental professionals") +
                     "..."
                   : "Share your honest experience working with " + toName + "..."
               }
@@ -207,7 +207,7 @@ export function ReviewForm({
                     <p className="text-xs text-muted-foreground">
                       {fromRole === "clinic"
                         ? "Only premium clinics can see"
-                        : "Only other workers can see"}
+                        : "Only other dental professionals can see"}
                     </p>
                   </div>
                 </button>

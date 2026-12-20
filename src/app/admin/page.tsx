@@ -45,7 +45,7 @@ export default async function AdminPage() {
       <div className="grid gap-8 lg:grid-cols-2 mt-8">
         {/* Recent Workers */}
         <Card>
-          <CardHeader><CardTitle className="text-base">Recent Workers</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Recent Dental Professionals</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-2">
               {workers.map((w) => (
@@ -60,7 +60,7 @@ export default async function AdminPage() {
                   </div>
                 </div>
               ))}
-              {workers.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No workers yet.</p>}
+              {workers.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No dental professionals yet.</p>}
             </div>
           </CardContent>
         </Card>
