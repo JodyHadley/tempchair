@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -174,7 +174,7 @@ function DetailPanel({ panel, onClose }: { panel: PanelId; onClose: () => void }
           <X className="h-4 w-4" />
         </Button>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-w-0">
         {!ready ? (
           <div className="animate-pulse space-y-3">
             <div className="h-6 w-48 bg-muted rounded" />
@@ -186,6 +186,31 @@ function DetailPanel({ panel, onClose }: { panel: PanelId; onClose: () => void }
       </CardContent>
     </Card>
   );
+}
+
+const DETAIL_LIST_CLASS =
+  "min-w-0 overflow-x-hidden overflow-y-auto space-y-1 px-1 [scrollbar-gutter:stable]";
+const DETAIL_ROW_CLASS =
+  "flex items-center justify-between gap-3 min-w-0 text-xs border-b pb-1";
+
+function DetailScrollList({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <div className={`${DETAIL_LIST_CLASS} ${className ?? ""}`}>{children}</div>;
+}
+
+function DetailRow({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <div className={`${DETAIL_ROW_CLASS} ${className ?? ""}`}>{children}</div>;
 }
 
 function renderDetail(detail: DetailState) {
@@ -230,27 +255,27 @@ function SignupDetail({ data }: { data: SignupDetails }) {
       {/* Recent workers */}
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Workers ({data.totalWorkers})</p>
-        <div className="max-h-48 overflow-y-auto space-y-1">
+        <DetailScrollList className="max-h-48">
           {data.workers.slice(0, 20).map((w) => (
-            <div key={w.id} className="flex items-center justify-between text-xs border-b pb-1">
-              <span>{w.firstName} {w.lastName} <span className="text-muted-foreground">— {w.specialty}</span></span>
-              <span className="text-muted-foreground">{new Date(w.createdAt).toLocaleDateString()}</span>
-            </div>
+            <DetailRow key={w.id}>
+              <span className="min-w-0 flex-1">{w.firstName} {w.lastName} <span className="text-muted-foreground">— {w.specialty}</span></span>
+              <span className="shrink-0 text-muted-foreground">{new Date(w.createdAt).toLocaleDateString()}</span>
+            </DetailRow>
           ))}
-        </div>
+        </DetailScrollList>
       </div>
 
       {/* Recent clinics */}
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Clinics ({data.totalClinics})</p>
-        <div className="max-h-48 overflow-y-auto space-y-1">
+        <DetailScrollList className="max-h-48">
           {data.clinics.slice(0, 20).map((c) => (
-            <div key={c.id} className="flex items-center justify-between text-xs border-b pb-1">
-              <span>{c.name} {c.premiumTier && <Badge variant="default" className="text-[8px] ml-1">Premium</Badge>}</span>
-              <span className="text-muted-foreground">{new Date(c.createdAt).toLocaleDateString()}</span>
-            </div>
+            <DetailRow key={c.id}>
+              <span className="min-w-0 flex-1">{c.name} {c.premiumTier && <Badge variant="default" className="text-[8px] ml-1">Premium</Badge>}</span>
+              <span className="shrink-0 text-muted-foreground">{new Date(c.createdAt).toLocaleDateString()}</span>
+            </DetailRow>
           ))}
-        </div>
+        </DetailScrollList>
       </div>
     </div>
   );
@@ -282,22 +307,22 @@ function JobDetail({ data }: { data: JobDetails }) {
       <p className="text-xs text-muted-foreground">Avg applicants per job: <strong>{data.avgApplicants}</strong></p>
 
       {/* Job list */}
-      <div className="max-h-64 overflow-y-auto space-y-1">
+      <DetailScrollList className="max-h-64">
         {data.jobs.slice(0, 30).map((j) => (
-          <div key={j.id} className="flex items-center justify-between text-xs border-b pb-1">
-            <div>
+          <DetailRow key={j.id}>
+            <div className="min-w-0 flex-1">
               <span className="font-medium">{j.title}</span>
               <span className="text-muted-foreground"> — {j.clinic.name}</span>
               <Badge variant={isExpiredOpenJob(j) ? "outline" : j.status === "open" ? "default" : "secondary"} className="text-[8px] ml-1">
                 {isExpiredOpenJob(j) ? "Expired" : displayJobStatus(j)}
               </Badge>
             </div>
-            <div className="text-right text-muted-foreground">
+            <div className="shrink-0 text-right text-muted-foreground">
               <span>{j._count.applications} apps</span> · <span>{j.rate}</span>
             </div>
-          </div>
+          </DetailRow>
         ))}
-      </div>
+      </DetailScrollList>
     </div>
   );
 }
@@ -328,17 +353,17 @@ function ApplicationDetail({ data }: { data: ApplicationDetails }) {
       <p className="text-xs text-muted-foreground">Accept rate: <strong>{data.acceptRate}%</strong> ({data.byStatus.accepted} of {data.total})</p>
 
       {/* Application list */}
-      <div className="max-h-64 overflow-y-auto space-y-1">
+      <DetailScrollList className="max-h-64">
         {data.applications.slice(0, 30).map((a) => (
-          <div key={a.id} className="flex items-center justify-between text-xs border-b pb-1">
-            <div>
+          <DetailRow key={a.id}>
+            <div className="min-w-0 flex-1">
               <span className="font-medium">{a.worker.firstName} {a.worker.lastName}</span>
               <span className="text-muted-foreground"> → {a.job.title} at {a.job.clinic.name}</span>
             </div>
-            <Badge variant={a.status === "accepted" ? "default" : a.status === "pending" ? "outline" : "secondary"} className="text-[8px]">{a.status}</Badge>
-          </div>
+            <Badge variant={a.status === "accepted" ? "default" : a.status === "pending" ? "outline" : "secondary"} className="shrink-0 text-[8px]">{a.status}</Badge>
+          </DetailRow>
         ))}
-      </div>
+      </DetailScrollList>
     </div>
   );
 }
@@ -367,10 +392,10 @@ function RevenueDetail({ data }: { data: RevenueDetails }) {
         <div>
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Monthly Revenue</p>
           {data.monthlyRevenue.map((m) => (
-            <div key={m.month} className="flex items-center justify-between text-xs border-b pb-1 mb-1">
-              <span>{m.month}</span>
-              <span className="font-bold">${(m.amount / 100).toFixed(2)}</span>
-            </div>
+            <DetailRow key={m.month} className="mb-1">
+              <span className="min-w-0 flex-1">{m.month}</span>
+              <span className="shrink-0 font-bold">${(m.amount / 100).toFixed(2)}</span>
+            </DetailRow>
           ))}
         </div>
       )}
@@ -378,21 +403,21 @@ function RevenueDetail({ data }: { data: RevenueDetails }) {
       {/* Transaction list */}
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">All Transactions</p>
-        <div className="max-h-48 overflow-y-auto space-y-1">
+        <DetailScrollList className="max-h-48">
           {data.payments.map((p) => (
-            <div key={p.id} className="flex items-center justify-between text-xs border-b pb-1">
-              <div>
+            <DetailRow key={p.id}>
+              <div className="min-w-0 flex-1">
                 <span>{p.description}</span>
                 {p.email && <span className="text-muted-foreground"> — {p.email}</span>}
               </div>
-              <div className="text-right">
+              <div className="shrink-0 text-right">
                 <span className="font-bold">${(p.amount / 100).toFixed(2)}</span>
                 <span className="text-muted-foreground ml-2">{p.date}</span>
               </div>
-            </div>
+            </DetailRow>
           ))}
           {data.payments.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No transactions yet.</p>}
-        </div>
+        </DetailScrollList>
       </div>
     </div>
   );
@@ -424,35 +449,35 @@ function EngagementDetail({ data }: { data: EngagementDetails }) {
       {/* Recent messages */}
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent Messages</p>
-        <div className="max-h-40 overflow-y-auto space-y-1">
+        <DetailScrollList className="max-h-40">
           {data.messages.slice(0, 15).map((m) => (
-            <div key={m.id} className="flex items-center justify-between text-xs border-b pb-1">
-              <div className="truncate flex-1 mr-2">
+            <DetailRow key={m.id}>
+              <div className="truncate min-w-0 flex-1">
                 <span className="font-medium">{m.senderName}</span>
                 <span className="text-muted-foreground">: {m.content.slice(0, 60)}{m.content.length > 60 ? "..." : ""}</span>
               </div>
               <span className="text-[10px] text-muted-foreground shrink-0">{new Date(m.createdAt).toLocaleDateString()}</span>
-            </div>
+            </DetailRow>
           ))}
           {data.messages.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No messages yet.</p>}
-        </div>
+        </DetailScrollList>
       </div>
 
       {/* Recent reviews */}
       <div>
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent Reviews</p>
-        <div className="max-h-40 overflow-y-auto space-y-1">
+        <DetailScrollList className="max-h-40">
           {data.reviews.slice(0, 15).map((r) => (
-            <div key={r.id} className="flex items-center justify-between text-xs border-b pb-1">
-              <div className="truncate flex-1 mr-2">
+            <DetailRow key={r.id}>
+              <div className="truncate min-w-0 flex-1">
                 <span className="font-medium">{r.fromName}</span>
                 <span className="text-muted-foreground"> ({r.rating}★{r.isPrivate ? " 🔒" : ""}): {r.comment.slice(0, 50)}{r.comment.length > 50 ? "..." : ""}</span>
               </div>
               <span className="text-[10px] text-muted-foreground shrink-0">{r.date}</span>
-            </div>
+            </DetailRow>
           ))}
           {data.reviews.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No reviews yet.</p>}
-        </div>
+        </DetailScrollList>
       </div>
     </div>
   );
