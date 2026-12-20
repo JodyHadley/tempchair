@@ -7,7 +7,7 @@ import { LayoutDashboard, Users, Building2, Briefcase, FileText, DollarSign } fr
 
 const navItems = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/workers", label: "Workers", icon: Users },
+  { href: "/admin/workers", label: "Dental Professionals", icon: Users },
   { href: "/admin/clinics", label: "Clinics", icon: Building2 },
   { href: "/admin/jobs", label: "Jobs", icon: Briefcase },
   { href: "/admin/applications", label: "Applications", icon: FileText },

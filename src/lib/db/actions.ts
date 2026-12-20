@@ -76,7 +76,7 @@ export async function getWorkerDashboardData(workerId: string) {
 export async function getClinicDashboardData(clinicId: string) {
   await requireClinic(clinicId);
 
-  const [clinic, jobs, reviews, reviewsGiven] = await Promise.all([
+  const [clinicRow, jobs, reviews, reviewsGiven] = await Promise.all([
     prisma.clinicProfile.findUnique({ where: { id: clinicId } }),
     prisma.jobPosting.findMany({
       where: { clinicId },
@@ -119,6 +119,14 @@ export async function getClinicDashboardData(clinicId: string) {
       orderBy: { createdAt: "desc" },
     }),
   ]);
+
+  let emailSuppressed = false;
+  let clinic: Omit<NonNullable<typeof clinicRow>, "unsubscribeToken"> | null = null;
+  if (clinicRow) {
+    const { unsubscribeToken: _unsubscribeToken, ...rest } = clinicRow;
+    clinic = rest;
+    emailSuppressed = await workerEmailSuppressed(clinicRow.email);
+  }
 
   // Determine premium status (paid OR trial active)
   const isPremium = clinic
@@ -213,6 +221,7 @@ export async function getClinicDashboardData(clinicId: string) {
     marketName,
     isPremium,
     trialDaysLeft,
+    emailSuppressed,
     featureFlags,
   };
 }

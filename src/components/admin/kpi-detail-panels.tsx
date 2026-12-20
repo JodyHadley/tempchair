@@ -89,7 +89,7 @@ export function KpiDetailPanels({ metrics }: { metrics: KpiMetrics }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <KpiCard icon={Users} value={metrics.totalWorkers} label="Workers" sub={metrics.recentWorkers > 0 ? `+${metrics.recentWorkers} this week` : undefined} active={isOverviewTileActive(activeTiles, "workers")} onClick={() => toggleTile("workers")} />
+        <KpiCard icon={Users} value={metrics.totalWorkers} label="Dental Professionals" sub={metrics.recentWorkers > 0 ? `+${metrics.recentWorkers} this week` : undefined} active={isOverviewTileActive(activeTiles, "workers")} onClick={() => toggleTile("workers")} />
         <KpiCard icon={Building2} value={metrics.claimedClinics} label="Active Clinics" sub={metrics.recentClinics > 0 ? `+${metrics.recentClinics} this week` : undefined} active={isOverviewTileActive(activeTiles, "activeClinics")} onClick={() => toggleTile("activeClinics")} />
         <KpiCard icon={Briefcase} value={metrics.openJobs} label="Open Jobs" sub={`${metrics.totalJobs} total`} active={isOverviewTileActive(activeTiles, "openJobs")} onClick={() => toggleTile("openJobs")} />
         <KpiCard icon={FileText} value={metrics.pendingApplications} label="Pending Apps" sub={`${metrics.totalApplications} total`} active={isOverviewTileActive(activeTiles, "pendingApps")} onClick={() => toggleTile("pendingApps")} />
@@ -273,7 +273,7 @@ function renderDetail(detail: DetailState) {
 function WorkersDetail({ data }: { data: WorkerDetails }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Workers ({data.totalWorkers})</p>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Dental Professionals ({data.totalWorkers})</p>
       <div className="max-h-64 overflow-y-auto space-y-1">
         {data.workers.map((w) => (
           <div key={w.id} className="flex items-center justify-between text-xs border-b pb-1">
@@ -281,7 +281,7 @@ function WorkersDetail({ data }: { data: WorkerDetails }) {
             <span className="text-muted-foreground">{new Date(w.createdAt).toLocaleDateString()}</span>
           </div>
         ))}
-        {data.workers.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No workers yet.</p>}
+        {data.workers.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No dental professionals yet.</p>}
       </div>
     </div>
   );

@@ -211,8 +211,8 @@ async function main() {
     for (const c of CLINICS) {
       const email = testEmail(c.local);
       await sink.query(
-        'INSERT INTO clinic_profiles (id, auth_user_id, email, name, "contactName", initials, location, address, phone, description, claimed, "premiumTier", is_test, "createdAt", "updatedAt") ' +
-          "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,true,$11,true,now(),now())",
+        'INSERT INTO clinic_profiles (id, auth_user_id, email, name, "contactName", initials, location, address, phone, description, claimed, "premiumTier", is_test, "unsubscribeToken", "createdAt", "updatedAt") ' +
+          "VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,true,$11,true,gen_random_uuid()::text,now(),now())",
         [clinicIds.get(c.local), authId.get(email), email, c.name, c.contactName, initialsOf(c.name), c.location, c.address, c.phone, c.description, c.premium],
       );
     }

@@ -18,7 +18,14 @@ export type SignUpProfileData =
       jobAlertsOptIn: boolean;
       marketingOptIn: boolean;
     }
-  | { role: "clinic"; clinicName: string; contactName: string; name: string; initials: string };
+  | {
+      role: "clinic";
+      clinicName: string;
+      contactName: string;
+      name: string;
+      initials: string;
+      marketingOptIn: boolean;
+    };
 
 function formChecked(formData: FormData, name: string): boolean {
   const value = formData.get(name);
@@ -79,6 +86,7 @@ export function validateSignUp(formData: FormData): SignUpValidation {
           .join("")
           .slice(0, 2)
           .toUpperCase() || "??",
+      marketingOptIn: formChecked(formData, "marketingOptIn"),
     };
   } else {
     fieldErrors.role = "Choose an account type.";

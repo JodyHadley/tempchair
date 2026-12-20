@@ -30,7 +30,7 @@ export const SECOND_ROW_TILE_IDS = [
 ] as const satisfies readonly OverviewTileId[];
 
 export const OVERVIEW_PANEL_TITLES: Record<OverviewTileId, string> = {
-  workers: "Workers",
+  workers: "Dental Professionals",
   activeClinics: "Active Clinics",
   openJobs: "Open Jobs",
   pendingApps: "Pending Applications",

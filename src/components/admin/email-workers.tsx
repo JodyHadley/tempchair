@@ -25,6 +25,19 @@ import { buildPromotionalEmail } from "@/lib/email/template";
 type Audience = "marketing" | "job_alerts";
 type Specialty = "All" | "Hygienist" | "Assistant" | "Dentist";
 type Kind = "promotion" | "job_spotlight";
+type TargetGroup = "professionals" | "clinics" | "both";
+
+function targetLabel(target: TargetGroup): string {
+  if (target === "clinics") return "Claimed Dental Clinics";
+  if (target === "both") return "Both";
+  return "Dental Professionals";
+}
+
+function recipientNoun(target: TargetGroup, count: number): string {
+  if (target === "clinics") return count === 1 ? "claimed dental clinic" : "claimed dental clinics";
+  if (target === "both") return count === 1 ? "recipient" : "recipients";
+  return count === 1 ? "dental professional" : "dental professionals";
+}
 
 export function AdminEmailComposer({
   fromAddress,
@@ -35,6 +48,7 @@ export function AdminEmailComposer({
   physicalAddress: string;
   siteUrl: string;
 }) {
+  const [target, setTarget] = useState<TargetGroup>("professionals");
   const [audience, setAudience] = useState<Audience>("marketing");
   const [specialty, setSpecialty] = useState<Specialty>("All");
   const [location, setLocation] = useState("");
@@ -48,11 +62,20 @@ export function AdminEmailComposer({
   const [sending, setSending] = useState(false);
   const [testing, setTesting] = useState(false);
 
+  const clinicsOnly = target === "clinics";
+  const effectiveAudience: Audience = clinicsOnly ? "marketing" : audience;
+  const effectiveSpecialty: Specialty = clinicsOnly ? "All" : specialty;
+
   useEffect(() => {
     let cancelled = false;
     const handle = setTimeout(() => {
       setCounting(true);
-      countAdminEmailRecipients({ audience, specialty, location }).then((result) => {
+      countAdminEmailRecipients({
+        target,
+        audience: effectiveAudience,
+        specialty: effectiveSpecialty,
+        location,
+      }).then((result) => {
         if (cancelled) return;
         if (result.success) {
           setCount(result.count);
@@ -73,15 +96,23 @@ export function AdminEmailComposer({
       cancelled = true;
       clearTimeout(handle);
     };
-  }, [audience, specialty, location]);
+  }, [target, effectiveAudience, effectiveSpecialty, location]);
 
-  const draft = { audience, specialty, location, kind, subject: subject.trim(), message: message.trim() };
+  const draft = {
+    target,
+    audience: effectiveAudience,
+    specialty: effectiveSpecialty,
+    location,
+    kind,
+    subject: subject.trim(),
+    message: message.trim(),
+  };
   const canCompose = draft.subject.length > 0 && draft.message.length > 0;
   const preview = buildPromotionalEmail({
     siteUrl,
     physicalAddress,
     token: PREVIEW_UNSUBSCRIBE_TOKEN,
-    scope: audience,
+    scope: effectiveAudience,
     firstName: "Alex",
     subject: draft.subject || "Subject preview",
     message: draft.message || "Your message will appear here.",
@@ -107,10 +138,10 @@ export function AdminEmailComposer({
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Mail className="h-4 w-4" />
-          Email Workers
+          Email Composer
         </CardTitle>
         <CardDescription>
-          Send a site promotion or job spotlight to opted-in dental professionals. Test accounts, unsubscribed workers, and suppressed addresses are left out.
+          Send a site promotion or job spotlight to opted-in dental professionals, claimed dental clinics, or both. Unclaimed directory listings, test accounts, unsubscribed recipients, and suppressed addresses are left out.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -118,45 +149,74 @@ export function AdminEmailComposer({
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="email-audience">Audience</Label>
-                <Select value={audience} onValueChange={(value) => value && setAudience(value as Audience)}>
-                  <SelectTrigger id="email-audience" className="min-h-11 w-full">
-                    <span>{audience === "marketing" ? "Promotions & news" : "Job-match alerts"}</span>
+                <Label htmlFor="email-target">Target group</Label>
+                <Select
+                  value={target}
+                  onValueChange={(value) => {
+                    if (!value) return;
+                    const next = value as TargetGroup;
+                    setTarget(next);
+                    if (next === "clinics") setAudience("marketing");
+                  }}
+                >
+                  <SelectTrigger id="email-target" className="min-h-11 w-full">
+                    <span>{targetLabel(target)}</span>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="marketing">Promotions &amp; news</SelectItem>
-                    <SelectItem value="job_alerts">Job-match alerts</SelectItem>
+                    <SelectItem value="professionals">Dental Professionals</SelectItem>
+                    <SelectItem value="clinics">Claimed Dental Clinics</SelectItem>
+                    <SelectItem value="both">Both</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email-specialty">Specialty</Label>
-                <Select value={specialty} onValueChange={(value) => value && setSpecialty(value as Specialty)}>
-                  <SelectTrigger id="email-specialty" className="min-h-11 w-full">
-                    <span>{specialty === "All" ? "All specialties" : specialty}</span>
+                <Label htmlFor="email-audience">Audience</Label>
+                <Select
+                  value={effectiveAudience}
+                  onValueChange={(value) => value && setAudience(value as Audience)}
+                  disabled={clinicsOnly}
+                >
+                  <SelectTrigger id="email-audience" className="min-h-11 w-full">
+                    <span>{effectiveAudience === "marketing" ? "Promotions & news" : "Job-match alerts"}</span>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="All">All specialties</SelectItem>
-                    <SelectItem value="Hygienist">Hygienist</SelectItem>
-                    <SelectItem value="Assistant">Assistant</SelectItem>
-                    <SelectItem value="Dentist">Dentist</SelectItem>
+                    <SelectItem value="marketing">Promotions &amp; news</SelectItem>
+                    {clinicsOnly ? null : <SelectItem value="job_alerts">Job-match alerts</SelectItem>}
                   </SelectContent>
                 </Select>
               </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="email-location">Location filter (optional)</Label>
-              <input
-                id="email-location"
-                value={location}
-                onChange={(event) => setLocation(event.target.value)}
-                placeholder="Boise, ID"
-                maxLength={120}
-                className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              />
-              <p className="text-xs text-muted-foreground">
-                A city matches that city. A state name or code matches the state. Workers who left location blank are included.
-              </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {clinicsOnly ? null : (
+                <div className="space-y-2">
+                  <Label htmlFor="email-specialty">Specialty</Label>
+                  <Select value={specialty} onValueChange={(value) => value && setSpecialty(value as Specialty)}>
+                    <SelectTrigger id="email-specialty" className="min-h-11 w-full">
+                      <span>{specialty === "All" ? "All specialties" : specialty}</span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="All">All specialties</SelectItem>
+                      <SelectItem value="Hygienist">Hygienist</SelectItem>
+                      <SelectItem value="Assistant">Assistant</SelectItem>
+                      <SelectItem value="Dentist">Dentist</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="email-location">Location filter (optional)</Label>
+                <input
+                  id="email-location"
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                  placeholder="Boise, ID"
+                  maxLength={120}
+                  className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                />
+                <p className="text-xs text-muted-foreground">
+                  A city matches that city. A state name or code matches the state. Recipients who left location blank are included.
+                </p>
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="email-kind">Email type</Label>
@@ -187,14 +247,14 @@ export function AdminEmailComposer({
                 id="email-message"
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
-                placeholder="Write the email in plain text. Each worker gets their own unsubscribe link."
+                placeholder="Write the email in plain text. Each recipient gets their own unsubscribe link."
                 className="min-h-32"
                 maxLength={8000}
               />
             </div>
             <div className="rounded-md border px-3 py-2 text-sm">
               <p className="font-medium">
-                {counting ? "Counting recipients…" : countError ? "Recipient count unavailable" : `${count ?? 0} dental professional${count === 1 ? "" : "s"} will receive this`}
+                {counting ? "Counting recipients…" : countError ? "Recipient count unavailable" : `${count ?? 0} ${recipientNoun(target, count ?? 0)} will receive this`}
               </p>
               {countError ? <p className="mt-1 text-xs text-destructive">{countError}</p> : null}
               <p className="mt-2 text-xs text-muted-foreground">From: {fromAddress}</p>
@@ -233,8 +293,8 @@ export function AdminEmailComposer({
           open={confirmOpen}
           onOpenChange={(open) => !sending && setConfirmOpen(open)}
           title="Send this email?"
-          description={`Send “${draft.subject}” to ${count ?? 0} dental professional${count === 1 ? "" : "s"} who opted in to ${audience === "marketing" ? "promotions" : "job-match alerts"}${specialty === "All" ? "" : ` (${specialty})`}${location.trim() ? ` near ${location.trim()}` : ""}. The recipient list is checked again when you confirm.`}
-          confirmLabel="Send to workers"
+          description={`Send “${draft.subject}” to ${count ?? 0} ${recipientNoun(target, count ?? 0)} in ${targetLabel(target)} who opted in to ${effectiveAudience === "marketing" ? "promotions" : "job-match alerts"}${!clinicsOnly && specialty !== "All" ? ` (${specialty})` : ""}${location.trim() ? ` near ${location.trim()}` : ""}. The recipient list is checked again when you confirm.`}
+          confirmLabel="Send email"
           loading={sending}
           onConfirm={async () => {
             setSending(true);
@@ -242,7 +302,7 @@ export function AdminEmailComposer({
               const result = await sendAdminWorkerEmail({ ...draft, confirm: true });
               if (result.success) {
                 const failed = result.failed > 0 ? ` ${result.failed} could not be sent.` : "";
-                toast.success(`Sent to ${result.sent} dental professional${result.sent === 1 ? "" : "s"}.${failed}`);
+                toast.success(`Sent to ${result.sent} ${recipientNoun(target, result.sent)}.${failed}`);
                 setConfirmOpen(false);
               } else {
                 toast.error(result.error);

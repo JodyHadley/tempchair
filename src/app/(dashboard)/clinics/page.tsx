@@ -13,6 +13,7 @@ import { safeExternalHref } from "@/lib/safe-url";
 import { getDirectoryViewer } from "@/lib/access/directory-viewer";
 import { loadDirectoryClinics } from "@/lib/access/directory-queries";
 import { canViewFullClinicDetails } from "@/lib/access/directory-access";
+import { clinicProfilePath, clinicsPageShouldFetchJobs } from "@/lib/access/directory-links";
 import { SignedOutDirectoryBanner } from "@/components/access/access-banner";
 import type { ClinicDirectoryItem } from "@/lib/access/directory-serialize";
 
@@ -32,6 +33,9 @@ export default async function ClinicsPage() {
   const viewer = await getDirectoryViewer();
   const allClinics = await loadDirectoryClinics(viewer);
   const fullAccess = canViewFullClinicDetails(viewer);
+  // Clinics pages render clinic rows only. Job listings are loaded on /jobs, and
+  // signed-out visitors must not request the members-only jobs API.
+  void clinicsPageShouldFetchJobs(viewer.signedIn);
 
   if (!fullAccess) {
     return (
@@ -55,7 +59,11 @@ export default async function ClinicsPage() {
                       {clinicInitials(clinic.name)}
                     </AvatarFallback>
                   </Avatar>
-                  <h2 className="font-semibold">{clinic.name}</h2>
+                  <h2 className="font-semibold">
+                    <Link href={clinicProfilePath(clinic.id)} className="hover:underline">
+                      {clinic.name}
+                    </Link>
+                  </h2>
                 </CardContent>
               </Card>
             ))}
@@ -109,7 +117,11 @@ export default async function ClinicsPage() {
                       </Avatar>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <h3 className="truncate font-semibold">{clinic.name}</h3>
+                          <h3 className="truncate font-semibold">
+                            <Link href={clinicProfilePath(clinic.id)} className="hover:underline">
+                              {clinic.name}
+                            </Link>
+                          </h3>
                           <Badge variant="default" className="shrink-0 text-[10px]">
                             <ShieldCheck className="mr-0.5 h-3 w-3" />
                             Verified
@@ -153,6 +165,12 @@ export default async function ClinicsPage() {
                         </a>
                       )}
                     </div>
+                    <Link
+                      href={clinicProfilePath(clinic.id)}
+                      className={cn(buttonVariants({ size: "sm", variant: "outline" }), "mt-3 w-full text-xs")}
+                    >
+                      View Clinic
+                    </Link>
                   </CardContent>
                 </Card>
               ))}
@@ -182,7 +200,11 @@ export default async function ClinicsPage() {
                         </Avatar>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <h3 className="truncate font-semibold">{clinic.name}</h3>
+                            <h3 className="truncate font-semibold">
+                              <Link href={clinicProfilePath(clinic.id)} className="hover:underline">
+                                {clinic.name}
+                              </Link>
+                            </h3>
                             <Badge variant="outline" className="shrink-0 text-[10px]">
                               Unclaimed
                             </Badge>
@@ -216,12 +238,20 @@ export default async function ClinicsPage() {
                           </a>
                         )}
                       </div>
-                      <Link
-                        href="/claim"
-                        className={cn(buttonVariants({ size: "sm", variant: "outline" }), "mt-3 w-full text-xs")}
-                      >
-                        Claim This Clinic
-                      </Link>
+                      <div className="mt-3 flex flex-col gap-2">
+                        <Link
+                          href={clinicProfilePath(clinic.id)}
+                          className={cn(buttonVariants({ size: "sm", variant: "outline" }), "w-full text-xs")}
+                        >
+                          View Clinic
+                        </Link>
+                        <Link
+                          href="/claim"
+                          className={cn(buttonVariants({ size: "sm", variant: "outline" }), "w-full text-xs")}
+                        >
+                          Claim This Clinic
+                        </Link>
+                      </div>
                     </CardContent>
                   </Card>
                 ))}

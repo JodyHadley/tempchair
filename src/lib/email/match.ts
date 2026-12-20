@@ -1,4 +1,11 @@
-import { canSendEmail, isUnsubscribeToken, normalizeEmail, type AdminAudienceFilters, type EmailKind } from "@/lib/email/core";
+import {
+  canSendClinicEmail,
+  canSendEmail,
+  isUnsubscribeToken,
+  normalizeEmail,
+  type AdminAudienceFilters,
+  type EmailKind,
+} from "@/lib/email/core";
 import { isPublicOpenJob } from "@/lib/jobs/expiration";
 
 const TEST_EMAIL_DOMAIN = "tempchair.test";
@@ -232,6 +239,7 @@ export function filterAdminAudience(
   filters: AdminAudienceFilters,
   suppressedEmails: ReadonlySet<string>,
 ): MailWorker[] {
+  if ((filters.target ?? "professionals") === "clinics") return [];
   return workers.filter((worker) => {
     if (isTestIdentity(worker)) return false;
     if (filters.specialty !== "All" && worker.specialty !== filters.specialty) return false;
@@ -239,4 +247,63 @@ export function filterAdminAudience(
     if (filters.location.trim() && !matchesLocationFilter(worker.location, filters.location)) return false;
     return true;
   });
+}
+
+export type MailClinic = {
+  id: string;
+  email: string;
+  name: string;
+  contactName: string;
+  location: string;
+  claimed: boolean;
+  isTest: boolean;
+  marketingOptIn: boolean;
+  unsubscribedAt: Date | null;
+  unsubscribeToken: string | null;
+};
+
+export function clinicGreetingName(clinic: { contactName: string; name: string }): string {
+  const contact = clinic.contactName.replace(/[\r\n]+/g, " ").trim();
+  if (contact) return contact;
+  return clinic.name.replace(/[\r\n]+/g, " ").trim() || "there";
+}
+
+function clinicPassesSendGate(clinic: MailClinic, suppressedEmails: ReadonlySet<string>): boolean {
+  if (!clinic.claimed) return false;
+  if (!normalizeEmail(clinic.email).includes("@")) return false;
+  if (!clinic.unsubscribeToken || !isUnsubscribeToken(clinic.unsubscribeToken)) return false;
+  return canSendClinicEmail({
+    marketingOptIn: clinic.marketingOptIn,
+    unsubscribedAt: clinic.unsubscribedAt,
+    suppressed: suppressedEmails.has(normalizeEmail(clinic.email)),
+  });
+}
+
+/** Claimed clinics only. Unclaimed directory listings are never emailed. */
+export function filterAdminClinicAudience(
+  clinics: readonly MailClinic[],
+  filters: AdminAudienceFilters,
+  suppressedEmails: ReadonlySet<string>,
+): MailClinic[] {
+  if ((filters.target ?? "professionals") === "professionals") return [];
+  if (filters.audience !== "marketing") return [];
+  return clinics.filter((clinic) => {
+    if (!clinic.claimed) return false;
+    if (isTestIdentity(clinic)) return false;
+    if (!clinicPassesSendGate(clinic, suppressedEmails)) return false;
+    if (filters.location.trim() && !matchesLocationFilter(clinic.location, filters.location)) return false;
+    return true;
+  });
+}
+
+export function dedupeAdminRecipients<T extends { email: string }>(rows: readonly T[]): T[] {
+  const seen = new Set<string>();
+  const unique: T[] = [];
+  for (const row of rows) {
+    const email = normalizeEmail(row.email);
+    if (!email || seen.has(email)) continue;
+    seen.add(email);
+    unique.push(row);
+  }
+  return unique;
 }

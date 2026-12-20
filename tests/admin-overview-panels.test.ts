@@ -120,7 +120,7 @@ test("top-row tiles no longer share a combined panel", () => {
 });
 
 test("each tile has its own panel title and the overview omits the combined engagement card", () => {
-  assert.equal(OVERVIEW_PANEL_TITLES.workers, "Workers");
+  assert.equal(OVERVIEW_PANEL_TITLES.workers, "Dental Professionals");
   assert.equal(OVERVIEW_PANEL_TITLES.activeClinics, "Active Clinics");
   assert.equal(OVERVIEW_PANEL_TITLES.openJobs, "Open Jobs");
   assert.equal(OVERVIEW_PANEL_TITLES.pendingApps, "Pending Applications");
@@ -137,6 +137,8 @@ test("each tile has its own panel title and the overview omits the combined enga
   );
   assert.equal(source.includes("Platform Engagement"), false);
   assert.equal(source.includes("engagement"), false);
+  assert.match(source, /label="Dental Professionals"/);
+  assert.equal(source.includes('label="Workers"'), false);
   assert.match(source, /toggleTile\("workers"\)/);
   assert.match(source, /toggleTile\("activeClinics"\)/);
   assert.match(source, /toggleTile\("openJobs"\)/);

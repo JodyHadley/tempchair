@@ -250,7 +250,7 @@ function SignUpForm() {
                 error={fieldErrors.password}
               />
 
-              {role === "worker" ? <EmailConsentFields /> : null}
+              {role === "worker" ? <EmailConsentFields /> : <EmailConsentFields includeJobAlerts={false} />}
 
               <TurnstileField resetKey={turnstileReset} />
 

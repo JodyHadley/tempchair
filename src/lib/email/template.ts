@@ -63,7 +63,7 @@ function shell(input: {
   const address = escapeHtml(input.physicalAddress);
   const reason = escapeHtml(input.reasonLine);
   const banner = input.testBanner
-    ? `<p style="background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:10px 12px;font-size:13px;color:#9a3412;">This is a test sent only to you. Workers did not receive it.</p>`
+    ? `<p style="background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:10px 12px;font-size:13px;color:#9a3412;">This is a test sent only to you. Recipients did not receive it.</p>`
     : "";
   const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;margin:0 auto;color:#1f2933;">
     <div style="display:none;max-height:0;overflow:hidden;color:transparent;">${escapeHtml(input.preheader)}</div>
@@ -79,7 +79,7 @@ function shell(input: {
     </p>
   </div>`;
   const text = [
-    input.testBanner ? "This is a test sent only to you. Workers did not receive it." : "",
+    input.testBanner ? "This is a test sent only to you. Recipients did not receive it." : "",
     input.bodyText.trim(),
     "",
     input.physicalAddress,

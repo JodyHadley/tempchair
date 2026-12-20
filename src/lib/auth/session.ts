@@ -64,10 +64,10 @@ export async function requireWorker(profileId?: string): Promise<
 > {
   const session = await requireSession();
   if (session.role !== "worker" || !session.profileId) {
-    throw new AuthError("Worker account required.");
+    throw new AuthError("Dental professional account required.");
   }
   if (profileId && session.profileId !== profileId) {
-    throw new AuthError("You can only access your own worker profile.");
+    throw new AuthError("You can only access your own dental professional profile.");
   }
   return session as SessionUser & { role: "worker"; profileId: string };
 }

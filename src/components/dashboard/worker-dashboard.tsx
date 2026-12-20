@@ -680,7 +680,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                       currentComment={review.comment}
                       currentIsPrivate={review.isPrivate}
                       canTogglePrivate={true}
-                      targetName={review.toRole === "clinic" ? "clinic" : "worker"}
+                      targetName={review.toRole === "clinic" ? "clinic" : "dental professional"}
                       fromRole="worker"
                       onClose={() => setEditingReview(null)}
                       onSaved={() => {

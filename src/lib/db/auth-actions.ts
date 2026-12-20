@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 import type { ResendConfirmationResult, SignUpResult } from "@/lib/auth/contract";
 import { EMAIL_RE, textField, validateSignUp } from "@/lib/auth/signup-validation";
 import { isPasswordPwned } from "@/lib/auth/pwned";
-import { newWorkerEmailFields } from "@/lib/email/core";
+import { newClinicEmailFields, newWorkerEmailFields } from "@/lib/email/core";
 
 function getAdminClient() {
   return createClient(
@@ -154,6 +154,9 @@ export async function signUp(formData: FormData): Promise<SignUpResult> {
           description: "",
           claimed: true,
           premiumTrialEndsAt: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
+          ...newClinicEmailFields({
+            marketingOptIn: profileData.marketingOptIn,
+          }),
         },
       });
     }
@@ -299,6 +302,9 @@ export async function createProfileForGoogleUser(data: {
           description: "",
           claimed: true,
           premiumTrialEndsAt: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
+          ...newClinicEmailFields({
+            marketingOptIn: data.marketingOptIn === true,
+          }),
         },
       });
 

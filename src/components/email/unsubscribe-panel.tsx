@@ -35,6 +35,7 @@ export function UnsubscribePanel({
   preview,
   message,
   error,
+  showJobAlerts = true,
 }: {
   token: string;
   emailMask: string;
@@ -43,6 +44,7 @@ export function UnsubscribePanel({
   preview: boolean;
   message: string | null;
   error: string | null;
+  showJobAlerts?: boolean;
 }) {
   return (
     <div className="mx-auto flex min-h-[calc(100vh-12rem)] max-w-lg flex-col justify-center bg-neutral px-4 py-16">
@@ -68,15 +70,19 @@ export function UnsubscribePanel({
             </p>
           ) : null}
           <div className="rounded-md border px-3 py-2 text-sm">
-            <p>Job-match alerts: <strong>{jobAlertsOn ? "On" : "Off"}</strong></p>
-            <p className="mt-1">Promotions &amp; news: <strong>{marketingOn ? "On" : "Off"}</strong></p>
+            {showJobAlerts ? (
+              <p>Job-match alerts: <strong>{jobAlertsOn ? "On" : "Off"}</strong></p>
+            ) : null}
+            <p className={showJobAlerts ? "mt-1" : undefined}>Promotions &amp; news: <strong>{marketingOn ? "On" : "Off"}</strong></p>
           </div>
           <div className="space-y-2">
-            {jobAlertsOn ? (
-              <ChoiceForm token={token} scope="job_alerts" mode="unsubscribe" label="Unsubscribe from job-match alerts" />
-            ) : (
-              <ChoiceForm token={token} scope="job_alerts" mode="resubscribe" label="Re-enable job-match alerts" variant="default" />
-            )}
+            {showJobAlerts ? (
+              jobAlertsOn ? (
+                <ChoiceForm token={token} scope="job_alerts" mode="unsubscribe" label="Unsubscribe from job-match alerts" />
+              ) : (
+                <ChoiceForm token={token} scope="job_alerts" mode="resubscribe" label="Re-enable job-match alerts" variant="default" />
+              )
+            ) : null}
             {marketingOn ? (
               <ChoiceForm token={token} scope="marketing" mode="unsubscribe" label="Unsubscribe from promotions" />
             ) : (
@@ -89,7 +95,7 @@ export function UnsubscribePanel({
               label="Unsubscribe from all non-essential emails"
               variant="destructive"
             />
-            {!jobAlertsOn || !marketingOn ? (
+            {(showJobAlerts && !jobAlertsOn) || !marketingOn ? (
               <ChoiceForm token={token} scope="all" mode="resubscribe" label="Re-enable all non-essential emails" variant="default" />
             ) : null}
           </div>

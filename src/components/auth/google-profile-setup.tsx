@@ -49,7 +49,7 @@ export function GoogleProfileSetup({ authUser }: { authUser: User }) {
       lastName: role === "worker" ? lastName : undefined,
       specialty: role === "worker" ? specialty as "Hygienist" | "Assistant" | "Dentist" : undefined,
       jobAlertsOptIn: role === "worker" ? jobAlertsOptIn : undefined,
-      marketingOptIn: role === "worker" ? marketingOptIn : undefined,
+      marketingOptIn,
       clinicName: role === "clinic" ? clinicName : undefined,
       contactName: role === "clinic" ? contactName : undefined,
     });
@@ -179,7 +179,13 @@ export function GoogleProfileSetup({ authUser }: { authUser: User }) {
                   onJobAlertsChange={setJobAlertsOptIn}
                   onMarketingChange={setMarketingOptIn}
                 />
-              ) : null}
+              ) : (
+                <EmailConsentFields
+                  includeJobAlerts={false}
+                  marketingChecked={marketingOptIn}
+                  onMarketingChange={setMarketingOptIn}
+                />
+              )}
 
               <Button type="submit" className="w-full" size="lg" disabled={loading}>
                 {loading ? "Setting up..." : "Complete Setup"}
