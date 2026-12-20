@@ -1,30 +1,48 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo, useState, useEffect, type KeyboardEvent } from "react";
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   Users, Building2, Briefcase, FileText, MessageSquare, Star,
-  DollarSign, Crown, ShieldCheck, ChevronDown, ChevronUp, X,
+  DollarSign, Crown, ShieldCheck, ChevronDown, X,
 } from "lucide-react";
 import {
-  getSignupDetails,
-  getJobDetails,
-  getApplicationDetails,
+  getWorkerDetails,
+  getActiveClinicDetails,
+  getOpenJobDetails,
+  getPendingApplicationDetails,
   getRevenueDetails,
-  getEngagementDetails,
+  getPremiumSubscriptionDetails,
+  getMessageDetails,
+  getReviewDetails,
+  getCredentialDetails,
+  getUnclaimedClinicDetails,
 } from "@/lib/db/admin-kpi-actions";
+import {
+  OVERVIEW_PANEL_TITLES,
+  closeOverviewTile,
+  isOverviewTileActive,
+  orderedActiveOverviewTiles,
+  toggleOverviewTile,
+  type OverviewTileId,
+} from "@/lib/admin/overview-panels";
 import { displayJobStatus, isExpiredOpenJob } from "@/lib/jobs/expiration";
 
-type Panel = "signups" | "jobs" | "applications" | "revenue" | "engagement" | null;
-type PanelId = Exclude<Panel, null>;
-type SignupDetails = Awaited<ReturnType<typeof getSignupDetails>>;
-type JobDetails = Awaited<ReturnType<typeof getJobDetails>>;
-type ApplicationDetails = Awaited<ReturnType<typeof getApplicationDetails>>;
+type WorkerDetails = Awaited<ReturnType<typeof getWorkerDetails>>;
+type ActiveClinicDetails = Awaited<ReturnType<typeof getActiveClinicDetails>>;
+type OpenJobDetails = Awaited<ReturnType<typeof getOpenJobDetails>>;
+type PendingApplicationDetails = Awaited<ReturnType<typeof getPendingApplicationDetails>>;
 type RevenueDetails = Awaited<ReturnType<typeof getRevenueDetails>>;
-type EngagementDetails = Awaited<ReturnType<typeof getEngagementDetails>>;
+type PremiumSubscriptionDetails = Awaited<ReturnType<typeof getPremiumSubscriptionDetails>>;
+type MessageDetails = Awaited<ReturnType<typeof getMessageDetails>>;
+type ReviewDetails = Awaited<ReturnType<typeof getReviewDetails>>;
+type CredentialDetails = Awaited<ReturnType<typeof getCredentialDetails>>;
+type UnclaimedClinicDetails = Awaited<ReturnType<typeof getUnclaimedClinicDetails>>;
 
 type KpiMetrics = {
   totalWorkers: number;
@@ -45,45 +63,68 @@ type KpiMetrics = {
 };
 
 type DetailState =
-  | { panel: "signups"; data: SignupDetails }
-  | { panel: "jobs"; data: JobDetails }
-  | { panel: "applications"; data: ApplicationDetails }
-  | { panel: "revenue"; data: RevenueDetails }
-  | { panel: "engagement"; data: EngagementDetails };
+  | { panel: "workers"; data: WorkerDetails }
+  | { panel: "activeClinics"; data: ActiveClinicDetails }
+  | { panel: "openJobs"; data: OpenJobDetails }
+  | { panel: "pendingApps"; data: PendingApplicationDetails }
+  | { panel: "totalRevenue"; data: RevenueDetails }
+  | { panel: "premiumSubs"; data: PremiumSubscriptionDetails }
+  | { panel: "messages"; data: MessageDetails }
+  | { panel: "reviews"; data: ReviewDetails }
+  | { panel: "credentials"; data: CredentialDetails }
+  | { panel: "unclaimed"; data: UnclaimedClinicDetails };
 
 export function KpiDetailPanels({ metrics }: { metrics: KpiMetrics }) {
-  const [activePanel, setActivePanel] = useState<Panel>(null);
+  const [activeTiles, setActiveTiles] = useState<Set<OverviewTileId>>(() => new Set());
+  const openTiles = orderedActiveOverviewTiles(activeTiles);
 
-  function toggle(panel: Panel) {
-    setActivePanel(activePanel === panel ? null : panel);
+  function toggleTile(tile: OverviewTileId) {
+    setActiveTiles((current) => toggleOverviewTile(current, tile));
+  }
+
+  function closeTile(tile: OverviewTileId) {
+    setActiveTiles((current) => closeOverviewTile(current, tile));
   }
 
   return (
     <div className="space-y-6">
-      {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <KpiCard icon={Users} value={metrics.totalWorkers} label="Dental Professionals" sub={metrics.recentWorkers > 0 ? `+${metrics.recentWorkers} this week` : undefined} active={activePanel === "signups"} onClick={() => toggle("signups")} />
-        <KpiCard icon={Building2} value={metrics.claimedClinics} label="Active Clinics" sub={metrics.recentClinics > 0 ? `+${metrics.recentClinics} this week` : undefined} active={activePanel === "signups"} onClick={() => toggle("signups")} />
-        <KpiCard icon={Briefcase} value={metrics.openJobs} label="Open Jobs" sub={`${metrics.totalJobs} total`} active={activePanel === "jobs"} onClick={() => toggle("jobs")} />
-        <KpiCard icon={FileText} value={metrics.pendingApplications} label="Pending Apps" sub={`${metrics.totalApplications} total`} active={activePanel === "applications"} onClick={() => toggle("applications")} />
-        <KpiCard icon={DollarSign} value={`$${(metrics.revenueTotal / 100).toFixed(0)}`} label="Total Revenue" sub={`$${(metrics.revenue30d / 100).toFixed(0)} last 30d`} active={activePanel === "revenue"} onClick={() => toggle("revenue")} />
-        <KpiCard icon={Crown} value={metrics.premiumSubscribers} label="Premium Subs" active={activePanel === "revenue"} onClick={() => toggle("revenue")} />
+        <KpiCard icon={Users} value={metrics.totalWorkers} label="Dental Professionals" sub={metrics.recentWorkers > 0 ? `+${metrics.recentWorkers} this week` : undefined} active={isOverviewTileActive(activeTiles, "workers")} onClick={() => toggleTile("workers")} />
+        <KpiCard icon={Building2} value={metrics.claimedClinics} label="Active Clinics" sub={metrics.recentClinics > 0 ? `+${metrics.recentClinics} this week` : undefined} active={isOverviewTileActive(activeTiles, "activeClinics")} onClick={() => toggleTile("activeClinics")} />
+        <KpiCard icon={Briefcase} value={metrics.openJobs} label="Open Jobs" sub={`${metrics.totalJobs} total`} active={isOverviewTileActive(activeTiles, "openJobs")} onClick={() => toggleTile("openJobs")} />
+        <KpiCard icon={FileText} value={metrics.pendingApplications} label="Pending Apps" sub={`${metrics.totalApplications} total`} active={isOverviewTileActive(activeTiles, "pendingApps")} onClick={() => toggleTile("pendingApps")} />
+        <KpiCard icon={DollarSign} value={`$${(metrics.revenueTotal / 100).toFixed(0)}`} label="Total Revenue" sub={`$${(metrics.revenue30d / 100).toFixed(0)} last 30d`} active={isOverviewTileActive(activeTiles, "totalRevenue")} onClick={() => toggleTile("totalRevenue")} />
+        <KpiCard icon={Crown} value={metrics.premiumSubscribers} label="Premium Subs" active={isOverviewTileActive(activeTiles, "premiumSubs")} onClick={() => toggleTile("premiumSubs")} />
       </div>
 
-      {/* Activity Row */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <MiniKpi icon={MessageSquare} value={metrics.totalMessages} label="Messages" active={activePanel === "engagement"} onClick={() => toggle("engagement")} />
-        <MiniKpi icon={Star} value={metrics.totalReviews} label="Reviews" active={activePanel === "engagement"} onClick={() => toggle("engagement")} />
-        <MiniKpi icon={ShieldCheck} value={metrics.totalCredentials} label="Credentials" active={activePanel === "engagement"} onClick={() => toggle("engagement")} />
-        <MiniKpi icon={Building2} value={metrics.totalClinics - metrics.claimedClinics} label="Unclaimed" active={activePanel === "signups"} onClick={() => toggle("signups")} />
+        <MiniKpi icon={MessageSquare} value={metrics.totalMessages} label="Messages" active={isOverviewTileActive(activeTiles, "messages")} onClick={() => toggleTile("messages")} />
+        <MiniKpi icon={Star} value={metrics.totalReviews} label="Reviews" active={isOverviewTileActive(activeTiles, "reviews")} onClick={() => toggleTile("reviews")} />
+        <MiniKpi icon={ShieldCheck} value={metrics.totalCredentials} label="Credentials" active={isOverviewTileActive(activeTiles, "credentials")} onClick={() => toggleTile("credentials")} />
+        <MiniKpi icon={Building2} value={metrics.totalClinics - metrics.claimedClinics} label="Unclaimed" active={isOverviewTileActive(activeTiles, "unclaimed")} onClick={() => toggleTile("unclaimed")} />
       </div>
 
-      {/* Detail Panel */}
-      {activePanel && (
-        <DetailPanel panel={activePanel} onClose={() => setActivePanel(null)} />
+      {openTiles.length > 0 && (
+        <div className="space-y-4">
+          {openTiles.map((tile) => (
+            <DetailPanel key={tile} panel={tile} onClose={() => closeTile(tile)} />
+          ))}
+        </div>
       )}
     </div>
   );
+}
+
+function tileKeyHandlers(onClick: () => void) {
+  return {
+    onClick,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        onClick();
+      }
+    },
+  };
 }
 
 function KpiCard({ icon: Icon, value, label, sub, active, onClick }: {
@@ -91,8 +132,12 @@ function KpiCard({ icon: Icon, value, label, sub, active, onClick }: {
 }) {
   return (
     <Card
+      role="button"
+      tabIndex={0}
+      aria-pressed={active}
+      aria-expanded={active}
       className={`cursor-pointer transition-all hover:shadow-md ${active ? "ring-2 ring-primary border-primary" : "hover:border-primary/40"}`}
-      onClick={onClick}
+      {...tileKeyHandlers(onClick)}
     >
       <CardContent className="p-4 text-center">
         <Icon className="mx-auto h-5 w-5 text-primary mb-1" />
@@ -110,21 +155,26 @@ function MiniKpi({ icon: Icon, value, label, active, onClick }: {
 }) {
   return (
     <Card
+      role="button"
+      tabIndex={0}
+      aria-pressed={active}
+      aria-expanded={active}
       className={`cursor-pointer transition-all hover:shadow-sm ${active ? "ring-2 ring-primary border-primary" : "hover:border-primary/40"}`}
-      onClick={onClick}
+      {...tileKeyHandlers(onClick)}
     >
       <CardContent className="p-3 flex items-center gap-3">
         <Icon className="h-4 w-4 text-muted-foreground" />
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-lg font-bold">{value}</p>
           <p className="text-[10px] text-muted-foreground">{label}</p>
         </div>
+        <ChevronDown className={`h-3 w-3 text-muted-foreground transition-transform ${active ? "rotate-180" : ""}`} />
       </CardContent>
     </Card>
   );
 }
 
-function DetailPanel({ panel, onClose }: { panel: PanelId; onClose: () => void }) {
+function DetailPanel({ panel, onClose }: { panel: OverviewTileId; onClose: () => void }) {
   const [state, setState] = useState<DetailState | null>(null);
 
   useEffect(() => {
@@ -132,20 +182,35 @@ function DetailPanel({ panel, onClose }: { panel: PanelId; onClose: () => void }
     async function load() {
       let next: DetailState;
       switch (panel) {
-        case "signups":
-          next = { panel, data: await getSignupDetails() };
+        case "workers":
+          next = { panel, data: await getWorkerDetails() };
           break;
-        case "jobs":
-          next = { panel, data: await getJobDetails() };
+        case "activeClinics":
+          next = { panel, data: await getActiveClinicDetails() };
           break;
-        case "applications":
-          next = { panel, data: await getApplicationDetails() };
+        case "openJobs":
+          next = { panel, data: await getOpenJobDetails() };
           break;
-        case "revenue":
+        case "pendingApps":
+          next = { panel, data: await getPendingApplicationDetails() };
+          break;
+        case "totalRevenue":
           next = { panel, data: await getRevenueDetails() };
           break;
-        case "engagement":
-          next = { panel, data: await getEngagementDetails() };
+        case "premiumSubs":
+          next = { panel, data: await getPremiumSubscriptionDetails() };
+          break;
+        case "messages":
+          next = { panel, data: await getMessageDetails() };
+          break;
+        case "reviews":
+          next = { panel, data: await getReviewDetails() };
+          break;
+        case "credentials":
+          next = { panel, data: await getCredentialDetails() };
+          break;
+        case "unclaimed":
+          next = { panel, data: await getUnclaimedClinicDetails() };
           break;
       }
       if (!cancelled) setState(next);
@@ -158,19 +223,11 @@ function DetailPanel({ panel, onClose }: { panel: PanelId; onClose: () => void }
 
   const ready = state?.panel === panel ? state : null;
 
-  const titles: Record<PanelId, string> = {
-    signups: "Users & Signups",
-    jobs: "Job Postings",
-    applications: "Applications",
-    revenue: "Revenue",
-    engagement: "Platform Engagement",
-  };
-
   return (
     <Card className="border-primary/20">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
-        <CardTitle className="text-base">{titles[panel]}</CardTitle>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
+        <CardTitle className="text-base">{OVERVIEW_PANEL_TITLES[panel]}</CardTitle>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose} aria-label={`Close ${OVERVIEW_PANEL_TITLES[panel]} panel`}>
           <X className="h-4 w-4" />
         </Button>
       </CardHeader>
@@ -190,100 +247,69 @@ function DetailPanel({ panel, onClose }: { panel: PanelId; onClose: () => void }
 
 function renderDetail(detail: DetailState) {
   switch (detail.panel) {
-    case "signups":
-      return <SignupDetail data={detail.data} />;
-    case "jobs":
-      return <JobDetail data={detail.data} />;
-    case "applications":
-      return <ApplicationDetail data={detail.data} />;
-    case "revenue":
+    case "workers":
+      return <WorkersDetail data={detail.data} />;
+    case "activeClinics":
+      return <ActiveClinicsDetail data={detail.data} />;
+    case "openJobs":
+      return <OpenJobsDetail data={detail.data} />;
+    case "pendingApps":
+      return <PendingAppsDetail data={detail.data} />;
+    case "totalRevenue":
       return <RevenueDetail data={detail.data} />;
-    case "engagement":
-      return <EngagementDetail data={detail.data} />;
+    case "premiumSubs":
+      return <PremiumSubsDetail data={detail.data} />;
+    case "messages":
+      return <MessagesDetail data={detail.data} />;
+    case "reviews":
+      return <ReviewsDetail data={detail.data} />;
+    case "credentials":
+      return <CredentialsDetail data={detail.data} />;
+    case "unclaimed":
+      return <UnclaimedDetail data={detail.data} />;
   }
 }
 
-function SignupDetail({ data }: { data: SignupDetails }) {
+function WorkersDetail({ data }: { data: WorkerDetails }) {
   return (
-    <div className="space-y-4">
-      {/* 30-day sparkline */}
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Daily Signups (Last 30 Days)</p>
-        <div className="flex items-end gap-0.5 h-16">
-          {data.dailySignups.map((day, i: number) => {
-            const total = day.workers + day.clinics;
-            const maxVal = Math.max(...data.dailySignups.map((d) => d.workers + d.clinics), 1);
-            const height = total > 0 ? Math.max((total / maxVal) * 100, 10) : 2;
-            return (
-              <div key={i} className="flex-1 flex flex-col items-center gap-0.5" title={`${day.date}: ${total} signups`}>
-                <div className="w-full bg-primary/70 rounded-t-sm" style={{ height: `${height}%` }} />
-              </div>
-            );
-          })}
-        </div>
-        <div className="flex justify-between text-[9px] text-muted-foreground mt-1">
-          <span>{data.dailySignups[0]?.date}</span>
-          <span>{data.dailySignups[data.dailySignups.length - 1]?.date}</span>
-        </div>
-      </div>
-
-      {/* Recent workers */}
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Dental Professionals ({data.totalWorkers})</p>
-        <div className="max-h-48 overflow-y-auto space-y-1">
-          {data.workers.slice(0, 20).map((w) => (
-            <div key={w.id} className="flex items-center justify-between text-xs border-b pb-1">
-              <span>{w.firstName} {w.lastName} <span className="text-muted-foreground">— {w.specialty}</span></span>
-              <span className="text-muted-foreground">{new Date(w.createdAt).toLocaleDateString()}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Recent clinics */}
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Clinics ({data.totalClinics})</p>
-        <div className="max-h-48 overflow-y-auto space-y-1">
-          {data.clinics.slice(0, 20).map((c) => (
-            <div key={c.id} className="flex items-center justify-between text-xs border-b pb-1">
-              <span>{c.name} {c.premiumTier && <Badge variant="default" className="text-[8px] ml-1">Premium</Badge>}</span>
-              <span className="text-muted-foreground">{new Date(c.createdAt).toLocaleDateString()}</span>
-            </div>
-          ))}
-        </div>
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Dental Professionals ({data.totalWorkers})</p>
+      <div className="max-h-64 overflow-y-auto space-y-1">
+        {data.workers.map((w) => (
+          <div key={w.id} className="flex items-center justify-between text-xs border-b pb-1">
+            <span>{w.firstName} {w.lastName} <span className="text-muted-foreground">— {w.specialty}{w.location ? ` · ${w.location}` : ""}</span></span>
+            <span className="text-muted-foreground">{new Date(w.createdAt).toLocaleDateString()}</span>
+          </div>
+        ))}
+        {data.workers.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No dental professionals yet.</p>}
       </div>
     </div>
   );
 }
 
-function JobDetail({ data }: { data: JobDetails }) {
+function ActiveClinicsDetail({ data }: { data: ActiveClinicDetails }) {
   return (
-    <div className="space-y-4">
-      {/* Status breakdown */}
-      <div className="grid grid-cols-4 gap-3">
-        {Object.entries(data.byStatus).map(([status, count]) => (
-          <div key={status} className="rounded-lg bg-muted p-3 text-center">
-            <p className="text-lg font-bold">{count as number}</p>
-            <p className="text-[10px] text-muted-foreground capitalize">{status}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Type breakdown */}
-      <div className="grid grid-cols-3 gap-3">
-        {Object.entries(data.byType).map(([type, count]) => (
-          <div key={type} className="rounded-lg border p-3 text-center">
-            <p className="text-lg font-bold">{count as number}</p>
-            <p className="text-[10px] text-muted-foreground">{type}</p>
-          </div>
-        ))}
-      </div>
-
-      <p className="text-xs text-muted-foreground">Avg applicants per job: <strong>{data.avgApplicants}</strong></p>
-
-      {/* Job list */}
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Active Clinics ({data.totalClinics})</p>
       <div className="max-h-64 overflow-y-auto space-y-1">
-        {data.jobs.slice(0, 30).map((j) => (
+        {data.clinics.map((c) => (
+          <div key={c.id} className="flex items-center justify-between text-xs border-b pb-1">
+            <span>{c.name} {c.premiumTier && <Badge variant="default" className="text-[8px] ml-1">Premium</Badge>}</span>
+            <span className="text-muted-foreground">{c.location || new Date(c.createdAt).toLocaleDateString()}</span>
+          </div>
+        ))}
+        {data.clinics.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No active clinics yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+function OpenJobsDetail({ data }: { data: OpenJobDetails }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Open Jobs ({data.total})</p>
+      <div className="max-h-64 overflow-y-auto space-y-1">
+        {data.jobs.map((j) => (
           <div key={j.id} className="flex items-center justify-between text-xs border-b pb-1">
             <div>
               <span className="font-medium">{j.title}</span>
@@ -297,47 +323,27 @@ function JobDetail({ data }: { data: JobDetails }) {
             </div>
           </div>
         ))}
+        {data.jobs.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No open jobs.</p>}
       </div>
     </div>
   );
 }
 
-function ApplicationDetail({ data }: { data: ApplicationDetails }) {
+function PendingAppsDetail({ data }: { data: PendingApplicationDetails }) {
   return (
-    <div className="space-y-4">
-      {/* Pipeline */}
-      <div className="grid grid-cols-4 gap-3">
-        <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 p-3 text-center">
-          <p className="text-lg font-bold text-amber-700">{data.byStatus.pending}</p>
-          <p className="text-[10px] text-muted-foreground">Pending</p>
-        </div>
-        <div className="rounded-lg bg-green-50 dark:bg-green-900/20 p-3 text-center">
-          <p className="text-lg font-bold text-green-700">{data.byStatus.accepted}</p>
-          <p className="text-[10px] text-muted-foreground">Accepted</p>
-        </div>
-        <div className="rounded-lg bg-red-50 dark:bg-red-900/20 p-3 text-center">
-          <p className="text-lg font-bold text-red-700">{data.byStatus.rejected}</p>
-          <p className="text-[10px] text-muted-foreground">Rejected</p>
-        </div>
-        <div className="rounded-lg bg-muted p-3 text-center">
-          <p className="text-lg font-bold">{data.byStatus.withdrawn}</p>
-          <p className="text-[10px] text-muted-foreground">Withdrawn</p>
-        </div>
-      </div>
-
-      <p className="text-xs text-muted-foreground">Accept rate: <strong>{data.acceptRate}%</strong> ({data.byStatus.accepted} of {data.total})</p>
-
-      {/* Application list */}
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Pending Applications ({data.total})</p>
       <div className="max-h-64 overflow-y-auto space-y-1">
-        {data.applications.slice(0, 30).map((a) => (
+        {data.applications.map((a) => (
           <div key={a.id} className="flex items-center justify-between text-xs border-b pb-1">
             <div>
               <span className="font-medium">{a.worker.firstName} {a.worker.lastName}</span>
               <span className="text-muted-foreground"> → {a.job.title} at {a.job.clinic.name}</span>
             </div>
-            <Badge variant={a.status === "accepted" ? "default" : a.status === "pending" ? "outline" : "secondary"} className="text-[8px]">{a.status}</Badge>
+            <Badge variant="outline" className="text-[8px]">{a.status}</Badge>
           </div>
         ))}
+        {data.applications.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No pending applications.</p>}
       </div>
     </div>
   );
@@ -346,7 +352,6 @@ function ApplicationDetail({ data }: { data: ApplicationDetails }) {
 function RevenueDetail({ data }: { data: RevenueDetails }) {
   return (
     <div className="space-y-4">
-      {/* Revenue breakdown */}
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-lg bg-primary/5 border border-primary/20 p-3 text-center">
           <p className="text-lg font-bold text-primary">${(data.totalRevenue / 100).toFixed(2)}</p>
@@ -362,7 +367,6 @@ function RevenueDetail({ data }: { data: RevenueDetails }) {
         </div>
       </div>
 
-      {/* Monthly */}
       {data.monthlyRevenue.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Monthly Revenue</p>
@@ -375,9 +379,8 @@ function RevenueDetail({ data }: { data: RevenueDetails }) {
         </div>
       )}
 
-      {/* Transaction list */}
       <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">All Transactions</p>
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Payments</p>
         <div className="max-h-48 overflow-y-auto space-y-1">
           {data.payments.map((p) => (
             <div key={p.id} className="flex items-center justify-between text-xs border-b pb-1">
@@ -398,61 +401,168 @@ function RevenueDetail({ data }: { data: RevenueDetails }) {
   );
 }
 
-function EngagementDetail({ data }: { data: EngagementDetails }) {
+function PremiumSubsDetail({ data }: { data: PremiumSubscriptionDetails }) {
   return (
     <div className="space-y-4">
-      {/* Summary */}
-      <div className="grid grid-cols-4 gap-3">
-        <div className="rounded-lg border p-3 text-center">
-          <p className="text-lg font-bold">{data.totalMessages}</p>
-          <p className="text-[10px] text-muted-foreground">Messages</p>
-        </div>
-        <div className="rounded-lg border p-3 text-center">
-          <p className="text-lg font-bold">{data.totalReviews}</p>
-          <p className="text-[10px] text-muted-foreground">Reviews</p>
-        </div>
-        <div className="rounded-lg border p-3 text-center">
-          <p className="text-lg font-bold">{data.totalCredentials}</p>
-          <p className="text-[10px] text-muted-foreground">Credentials</p>
-        </div>
-        <div className="rounded-lg border p-3 text-center">
-          <p className="text-lg font-bold">{data.verifiedCredentials}</p>
-          <p className="text-[10px] text-muted-foreground">Verified</p>
+      <div>
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+          Premium clinics ({data.totalClinics})
+        </p>
+        <div className="max-h-48 overflow-y-auto space-y-1">
+          {data.clinics.map((clinic) => {
+            const trialActive = clinic.premiumTrialEndsAt && new Date(clinic.premiumTrialEndsAt) > new Date();
+            return (
+              <div key={clinic.id} className="flex items-center justify-between text-xs border-b pb-1">
+                <span>
+                  {clinic.name}
+                  <span className="text-muted-foreground"> — {clinic.location || clinic.email || "No location"}</span>
+                </span>
+                <Badge variant={clinic.premiumTier ? "default" : "outline"} className="text-[8px]">
+                  {clinic.premiumTier ? "Premium" : trialActive ? "Trial" : "Premium"}
+                </Badge>
+              </div>
+            );
+          })}
+          {data.clinics.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No premium clinics yet.</p>}
         </div>
       </div>
 
-      {/* Recent messages */}
       <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent Messages</p>
-        <div className="max-h-40 overflow-y-auto space-y-1">
-          {data.messages.slice(0, 15).map((m) => (
-            <div key={m.id} className="flex items-center justify-between text-xs border-b pb-1">
-              <div className="truncate flex-1 mr-2">
-                <span className="font-medium">{m.senderName}</span>
-                <span className="text-muted-foreground">: {m.content.slice(0, 60)}{m.content.length > 60 ? "..." : ""}</span>
-              </div>
-              <span className="text-[10px] text-muted-foreground shrink-0">{new Date(m.createdAt).toLocaleDateString()}</span>
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+          Active Stripe subscriptions ({data.totalSubscriptions})
+        </p>
+        <div className="max-h-48 overflow-y-auto space-y-1">
+          {data.subscriptions.map((sub) => (
+            <div key={sub.id} className="flex items-center justify-between text-xs border-b pb-1">
+              <span>
+                {sub.email || sub.customerId || sub.id}
+                {sub.cancelAtPeriodEnd && <span className="text-muted-foreground"> · cancels at period end</span>}
+              </span>
+              <span className="text-muted-foreground">
+                {sub.status}{sub.currentPeriodEnd ? ` · renews ${sub.currentPeriodEnd}` : ""}
+              </span>
             </div>
           ))}
-          {data.messages.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No messages yet.</p>}
+          {data.subscriptions.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No active Stripe subscriptions.</p>}
         </div>
       </div>
+    </div>
+  );
+}
 
-      {/* Recent reviews */}
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent Reviews</p>
-        <div className="max-h-40 overflow-y-auto space-y-1">
-          {data.reviews.slice(0, 15).map((r) => (
-            <div key={r.id} className="flex items-center justify-between text-xs border-b pb-1">
-              <div className="truncate flex-1 mr-2">
-                <span className="font-medium">{r.fromName}</span>
-                <span className="text-muted-foreground"> ({r.rating}★{r.isPrivate ? " 🔒" : ""}): {r.comment.slice(0, 50)}{r.comment.length > 50 ? "..." : ""}</span>
-              </div>
-              <span className="text-[10px] text-muted-foreground shrink-0">{r.date}</span>
+function MessagesDetail({ data }: { data: MessageDetails }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent Messages</p>
+      <div className="max-h-64 overflow-y-auto space-y-1">
+        {data.messages.map((m) => (
+          <div key={m.id} className="flex items-center justify-between text-xs border-b pb-1">
+            <div className="truncate flex-1 mr-2">
+              <span className="font-medium">{m.senderName}</span>
+              <span className="text-muted-foreground">: {m.content.slice(0, 80)}{m.content.length > 80 ? "..." : ""}</span>
             </div>
-          ))}
-          {data.reviews.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No reviews yet.</p>}
-        </div>
+            <span className="text-[10px] text-muted-foreground shrink-0">{new Date(m.createdAt).toLocaleDateString()}</span>
+          </div>
+        ))}
+        {data.messages.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No messages yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+function ReviewsDetail({ data }: { data: ReviewDetails }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent Reviews</p>
+      <div className="max-h-64 overflow-y-auto space-y-1">
+        {data.reviews.map((r) => (
+          <div key={r.id} className="flex items-center justify-between text-xs border-b pb-1">
+            <div className="truncate flex-1 mr-2">
+              <span className="font-medium">{r.fromName}</span>
+              <span className="text-muted-foreground"> ({r.rating}★{r.isPrivate ? " 🔒" : ""}): {r.comment.slice(0, 70)}{r.comment.length > 70 ? "..." : ""}</span>
+            </div>
+            <span className="text-[10px] text-muted-foreground shrink-0">{r.date}</span>
+          </div>
+        ))}
+        {data.reviews.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No reviews yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+function CredentialsDetail({ data }: { data: CredentialDetails }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+        Credentials ({data.verifiedCredentials} verified of {data.totalCredentials})
+      </p>
+      <div className="max-h-64 overflow-y-auto space-y-1">
+        {data.credentials.map((cred) => (
+          <div key={cred.id} className="flex items-center justify-between gap-3 text-xs border-b pb-1">
+            <div className="min-w-0 flex-1">
+              <span className="font-medium">{cred.worker.firstName} {cred.worker.lastName}</span>
+              <span className="text-muted-foreground"> — {cred.name}</span>
+              <span className="text-muted-foreground"> · {cred.type.replace(/_/g, " ")}</span>
+              {cred.worker.specialty && (
+                <span className="text-muted-foreground"> · {cred.worker.specialty}</span>
+              )}
+            </div>
+            <Badge variant={cred.verified ? "default" : "outline"} className="shrink-0 text-[8px]">
+              {cred.verified ? "Verified" : "Pending"}
+            </Badge>
+          </div>
+        ))}
+        {data.credentials.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No credentials yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+function UnclaimedDetail({ data }: { data: UnclaimedClinicDetails }) {
+  const [query, setQuery] = useState("");
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return data.clinics;
+    return data.clinics.filter((clinic) =>
+      [clinic.name, clinic.location, clinic.address, clinic.email, clinic.phone]
+        .filter(Boolean)
+        .some((value) => value.toLowerCase().includes(needle)),
+    );
+  }, [data.clinics, query]);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          Unclaimed clinics ({data.totalUnclaimed})
+        </p>
+        <Link href="/admin/clinics" className="text-xs text-primary hover:underline">
+          Open clinics table
+        </Link>
+      </div>
+      <Input
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Search unclaimed offices by name, location, or contact"
+        aria-label="Search unclaimed offices"
+      />
+      <div className="max-h-64 overflow-y-auto space-y-1">
+        {filtered.map((clinic) => (
+          <div key={clinic.id} className="flex items-center justify-between gap-3 text-xs border-b pb-1">
+            <div className="min-w-0 flex-1">
+              <span className="font-medium">{clinic.name}</span>
+              <span className="text-muted-foreground"> — {clinic.location || clinic.address || "No location"}</span>
+            </div>
+            <span className="shrink-0 text-[10px] text-muted-foreground">
+              {clinic.phone || clinic.email || "Unclaimed"}
+            </span>
+          </div>
+        ))}
+        {filtered.length === 0 && (
+          <p className="text-xs text-muted-foreground text-center py-2">
+            {data.clinics.length === 0 ? "No unclaimed clinics." : "No unclaimed clinics match that search."}
+          </p>
+        )}
       </div>
     </div>
   );
