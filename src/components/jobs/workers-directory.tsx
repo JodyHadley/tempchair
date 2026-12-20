@@ -31,7 +31,13 @@ function initialsFor(worker: WorkerDirectoryItem): string {
   return `${worker.firstName[0] ?? ""}${worker.lastName[0] ?? ""}`.toUpperCase();
 }
 
-export function WorkersDirectory({ workers }: { workers: WorkerDirectoryItem[] }) {
+export function WorkersDirectory({
+  workers,
+  reviewsEnabled = true,
+}: {
+  workers: WorkerDirectoryItem[];
+  reviewsEnabled?: boolean;
+}) {
   const { user } = useAuth();
   const [selected, setSelected] = useState<Extract<WorkerDirectoryItem, { access: "full" }> | null>(
     null,
@@ -156,10 +162,12 @@ export function WorkersDirectory({ workers }: { workers: WorkerDirectoryItem[] }
                           <MapPin className="h-3 w-3" />
                           {worker.location}
                         </span>
-                        <span className="flex items-center gap-1">
-                          <Star className="h-3 w-3 fill-primary text-primary" />
-                          {worker.rating} ({worker.reviewCount})
-                        </span>
+                        {reviewsEnabled ? (
+                          <span className="flex items-center gap-1">
+                            <Star className="h-3 w-3 fill-primary text-primary" />
+                            {worker.rating} ({worker.reviewCount})
+                          </span>
+                        ) : null}
                       </div>
                     </>
                   ) : (
@@ -226,10 +234,12 @@ export function WorkersDirectory({ workers }: { workers: WorkerDirectoryItem[] }
                     <MapPin className="h-4 w-4" />
                     {selected.location}
                   </span>
-                  <span className="flex items-center gap-1">
-                    <Star className="h-4 w-4 fill-primary text-primary" />
-                    {selected.rating} ({selected.reviewCount} reviews)
-                  </span>
+                  {reviewsEnabled ? (
+                    <span className="flex items-center gap-1">
+                      <Star className="h-4 w-4 fill-primary text-primary" />
+                      {selected.rating} ({selected.reviewCount} reviews)
+                    </span>
+                  ) : null}
                 </div>
 
                 <div>

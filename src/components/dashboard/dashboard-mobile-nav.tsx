@@ -169,55 +169,68 @@ export function DashboardMobileNav({
 
 export function workerMobileNavItems(opts: {
   unreadMessages: number;
+  messagesEnabled?: boolean;
 }): MobileNavItem[] {
-  return [
+  const items: MobileNavItem[] = [
     { id: "home", label: "Home", icon: Home, tab: "overview" },
     { id: "apps", label: "Apps", icon: Briefcase, tab: "applications" },
-    {
+  ];
+  if (opts.messagesEnabled !== false) {
+    items.push({
       id: "messages",
       label: "Messages",
       icon: MessageSquare,
       tab: "messages",
       badge: opts.unreadMessages,
-    },
-    { id: "more", label: "More", icon: MoreHorizontal, more: true },
-  ];
+    });
+  }
+  items.push({ id: "more", label: "More", icon: MoreHorizontal, more: true });
+  return items;
 }
 
-export function workerMobileMoreItems(): MobileMoreItem[] {
-  return [
+export function workerMobileMoreItems(opts?: {
+  credentialsEnabled?: boolean;
+  reviewsEnabled?: boolean;
+}): MobileMoreItem[] {
+  const items: MobileMoreItem[] = [
     {
       id: "shifts",
       label: "Shifts",
       description: "Upcoming and completed",
       tab: "shifts",
     },
-    {
+  ];
+  if (opts?.credentialsEnabled !== false) {
+    items.push({
       id: "credentials",
       label: "Credentials",
       description: "Licenses and documents",
       tab: "credentials",
-    },
-    {
+    });
+  }
+  if (opts?.reviewsEnabled !== false) {
+    items.push({
       id: "reviews",
       label: "Reviews",
       description: "Received and given",
       tab: "reviews",
-    },
-    {
-      id: "settings",
-      label: "Settings",
-      description: "Password and email preferences",
-      tab: "settings",
-    },
-  ];
+    });
+  }
+  items.push({
+    id: "settings",
+    label: "Settings",
+    description: "Password and email preferences",
+    tab: "settings",
+  });
+  return items;
 }
 
 export function clinicMobileNavItems(opts: {
   pendingApps: number;
   unreadMessages: number;
+  messagesEnabled?: boolean;
 }): MobileNavItem[] {
-  return [
+  const items: MobileNavItem[] = [
     { id: "home", label: "Home", icon: Home, tab: "overview" },
     { id: "positions", label: "Positions", icon: Briefcase, tab: "positions" },
     {
@@ -227,25 +240,31 @@ export function clinicMobileNavItems(opts: {
       tab: "applications",
       badge: opts.pendingApps,
     },
-    {
+  ];
+  if (opts.messagesEnabled !== false) {
+    items.push({
       id: "messages",
       label: "Messages",
       icon: MessageSquare,
       tab: "messages",
       badge: opts.unreadMessages,
-    },
-    { id: "more", label: "More", icon: MoreHorizontal, more: true },
-  ];
+    });
+  }
+  items.push({ id: "more", label: "More", icon: MoreHorizontal, more: true });
+  return items;
 }
 
-export function clinicMobileMoreItems(): MobileMoreItem[] {
-  return [
-    {
+export function clinicMobileMoreItems(opts?: { reviewsEnabled?: boolean }): MobileMoreItem[] {
+  const items: MobileMoreItem[] = [];
+  if (opts?.reviewsEnabled !== false) {
+    items.push({
       id: "reviews",
       label: "Reviews",
       description: "Received and given",
       tab: "reviews",
-    },
+    });
+  }
+  items.push(
     {
       id: "billing",
       label: "Billing",
@@ -258,7 +277,8 @@ export function clinicMobileMoreItems(): MobileMoreItem[] {
       description: "Password and account",
       tab: "settings",
     },
-  ];
+  );
+  return items;
 }
 
 export function MobileMoreFooterLink({
