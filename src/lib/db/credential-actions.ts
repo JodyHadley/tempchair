@@ -12,6 +12,7 @@ import {
   requireWorker,
 } from "@/lib/auth/session";
 import { validateCredentialFile } from "@/lib/uploads/credential-file";
+import { featureDisabledResult, isFeatureEnabled } from "@/lib/feature-flags/store";
 
 function getAdminClient() {
   return createClient(
@@ -51,6 +52,8 @@ export async function addCredential(data: {
 }) {
   try {
     await requireWorker(data.workerId);
+    const disabled = await featureDisabledResult("credentials");
+    if (disabled) return disabled;
 
     if (!(Object.values(CredentialType) as string[]).includes(data.type)) {
       return { success: false as const, error: "Invalid credential type." };
@@ -86,6 +89,8 @@ export async function updateCredential(
 ) {
   try {
     await requireWorker(workerId);
+    const disabled = await featureDisabledResult("credentials");
+    if (disabled) return disabled;
 
     const cred = await prisma.credential.findUnique({ where: { id: credentialId } });
     if (!cred || cred.workerId !== workerId) {
@@ -112,6 +117,8 @@ export async function updateCredential(
 export async function deleteCredential(credentialId: string, workerId: string) {
   try {
     await requireWorker(workerId);
+    const disabled = await featureDisabledResult("credentials");
+    if (disabled) return disabled;
 
     const cred = await prisma.credential.findUnique({ where: { id: credentialId } });
     if (!cred || cred.workerId !== workerId) {
@@ -140,6 +147,8 @@ export async function uploadCredentialFile(
 ) {
   try {
     await requireWorker(workerId);
+    const disabled = await featureDisabledResult("credentials");
+    if (disabled) return disabled;
 
     const cred = await prisma.credential.findUnique({ where: { id: credentialId } });
     if (!cred || cred.workerId !== workerId) {
@@ -194,6 +203,9 @@ export async function uploadCredentialFile(
 export async function getWorkerCredentials(workerId: string) {
   try {
     const session = await requireSession();
+    if (!session.isAdmin && !(await isFeatureEnabled("credentials"))) {
+      return [];
+    }
     if (session.isAdmin) {
       // admins may inspect
     } else if (session.role === "worker") {
@@ -229,6 +241,9 @@ export async function getWorkerCredentials(workerId: string) {
 export async function getCredentialDownloadUrl(credentialId: string) {
   try {
     const session = await requireSession();
+    if (!session.isAdmin && !(await isFeatureEnabled("credentials"))) {
+      return { success: false as const, error: "Credentials is currently turned off." };
+    }
 
     const cred = await prisma.credential.findUnique({
       where: { id: credentialId },

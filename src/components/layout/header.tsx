@@ -23,6 +23,8 @@ import { useAuth } from "@/lib/auth-context";
 import { dashboardHrefForRole, headerShowsSignInButton } from "@/lib/auth/auth-user";
 import { Logo } from "@/components/layout/logo";
 import { getUnreadMessageCount } from "@/lib/db/message-actions";
+import { getPublicFeatureFlags } from "@/lib/feature-flags/actions";
+import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags/keys";
 
 const publicNav = [
   { name: "Find Workers", href: "/workers" },
@@ -66,6 +68,7 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [helpTipOverride, setHelpTipOverride] = useState<boolean | null>(null);
   const [unread, setUnread] = useState<{ key: string; count: number } | null>(null);
+  const [messagesEnabled, setMessagesEnabled] = useState(DEFAULT_FEATURE_FLAGS.messages);
   const { user, isLoading, signOut } = useAuth();
   const { helpMode, toggleHelp } = useHelp();
   const router = useRouter();
@@ -90,6 +93,20 @@ export function Header() {
         : clinicNav;
   const showSignIn = headerShowsSignInButton(user, isLoading);
   const accountHref = dashboardHrefForRole(user?.role);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPublicFeatureFlags()
+      .then((flags) => {
+        if (!cancelled) setMessagesEnabled(flags.messages);
+      })
+      .catch(() => {
+        if (!cancelled) setMessagesEnabled(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!user || (user.role !== "worker" && user.role !== "clinic")) return;
@@ -146,7 +163,7 @@ export function Header() {
             <div className="h-8 w-20" />
           ) : user && !showSignIn ? (
             <>
-            {user.role !== "admin" ? (
+            {messagesEnabled && user.role !== "admin" ? (
             <Button
               variant="ghost"
               size="sm"
@@ -282,7 +299,7 @@ export function Header() {
                 <div className="flex flex-col gap-3 border-t pt-4">
                   {user && !showSignIn ? (
                     <>
-                      {user.role !== "admin" ? (
+                      {messagesEnabled && user.role !== "admin" ? (
                       <Button
                         variant="outline"
                         onClick={() => {

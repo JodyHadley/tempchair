@@ -54,6 +54,7 @@ import {
   Crown,
 } from "lucide-react";
 import type { getClinicDashboardData } from "@/lib/db/actions";
+import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags/keys";
 
 type DashboardData = Awaited<ReturnType<typeof getClinicDashboardData>>;
 
@@ -76,6 +77,7 @@ const appStatusConfig: Record<StatusKey, { label: string; variant: "default" | "
 
 export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRefresh?: () => void }) {
   const { clinic, jobs, reviews, reviewsGiven, marketRates, marketName, isPremium, trialDaysLeft } = data;
+  const flags = data.featureFlags ?? DEFAULT_FEATURE_FLAGS;
   const searchParams = useSearchParams();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -88,9 +90,10 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
   const payment = searchParams.get("payment");
   const urlTab = postRequested
     ? "positions"
-    : tabParam === "messages" ||
+    : (tabParam === "messages" && flags.messages) ||
         tabParam === "applications" ||
         tabParam === "positions" ||
+        (tabParam === "reviews" && flags.reviews) ||
         tabParam === "billing"
       ? tabParam
       : payment === "premium_success"
@@ -213,7 +216,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
     jobsCount: jobs.length,
     openJobs,
     pendingApps,
-    unreadMessages: totalUnreadMessages,
+    unreadMessages: flags.messages ? totalUnreadMessages : 0,
     trialDaysLeft: trialDaysLeft ?? null,
     isPremium: Boolean(isPremium),
     soonestOpenJob,
@@ -269,17 +272,21 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                   </span>
                 )}
               </TabsTrigger>
-              <TabsTrigger value="messages" className="px-3">
-                Messages
-                {totalUnreadMessages > 0 && (
-                  <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                    {totalUnreadMessages}
-                  </span>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="reviews" className="px-3">
-                Reviews ({reviews.length + reviewsGiven.length})
-              </TabsTrigger>
+              {flags.messages ? (
+                <TabsTrigger value="messages" className="px-3">
+                  Messages
+                  {totalUnreadMessages > 0 && (
+                    <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                      {totalUnreadMessages}
+                    </span>
+                  )}
+                </TabsTrigger>
+              ) : null}
+              {flags.reviews ? (
+                <TabsTrigger value="reviews" className="px-3">
+                  Reviews ({reviews.length + reviewsGiven.length})
+                </TabsTrigger>
+              ) : null}
               <TabsTrigger value="billing" className="px-3">Billing</TabsTrigger>
               <TabsTrigger value="settings" className="px-3">Settings</TabsTrigger>
             </TabsList>
@@ -333,11 +340,13 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                   <div className="mt-2 flex items-center gap-1 text-sm text-muted-foreground">
                     <MapPin className="h-3.5 w-3.5" />{clinic.location}
                   </div>
-                  <div className="mt-1 flex items-center gap-1 text-sm">
-                    <Star className="h-3.5 w-3.5 fill-primary text-primary" />
-                    <span className="font-medium">{clinic.rating}</span>
-                    <span className="text-muted-foreground">({clinic.reviewCount} reviews)</span>
-                  </div>
+                  {flags.reviews ? (
+                    <div className="mt-1 flex items-center gap-1 text-sm">
+                      <Star className="h-3.5 w-3.5 fill-primary text-primary" />
+                      <span className="font-medium">{clinic.rating}</span>
+                      <span className="text-muted-foreground">({clinic.reviewCount} reviews)</span>
+                    </div>
+                  ) : null}
                   <Separator className="my-4" />
                   <div className="w-full text-left space-y-2">
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Address</p>
@@ -454,7 +463,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                 </CardContent>
               </Card>
 
-              {reviews.length > 0 && (
+              {flags.reviews && reviews.length > 0 && (
                 <Card>
                   <CardHeader><CardTitle className="text-base">Latest Reviews</CardTitle></CardHeader>
                   <CardContent>
@@ -671,6 +680,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
         </TabsContent>
 
         {/* Messages inbox */}
+        {flags.messages ? (
         <TabsContent value="messages">
           <MessagesInbox
             threads={messageThreads}
@@ -683,6 +693,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
             onThreadOpened={() => onRefresh?.()}
           />
         </TabsContent>
+        ) : null}
 
         {/* Applicants Tab */}
         <TabsContent value="applications">
@@ -702,7 +713,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                 const aConfig = appStatusConfig[app.status as StatusKey];
                 const unread =
                   app.messages?.filter((m: { senderRole: string; readAt: Date | null }) => m.senderRole === "worker" && !m.readAt).length || 0;
-                if (reviewingApp === app.id) {
+                if (flags.reviews && reviewingApp === app.id) {
                   return (
                     <div key={app.id}>
                       <ReviewForm
@@ -736,16 +747,19 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                             <div className="flex flex-wrap items-center gap-2">
                               <h3 className="font-semibold">{app.worker.firstName} {app.worker.lastName}</h3>
                               <Badge variant={aConfig.variant} className="text-xs">{aConfig.label}</Badge>
-                              {unread > 0 && (
+                              {flags.messages && unread > 0 && (
                                 <Badge variant="default" className="text-[10px]">{unread} new message{unread !== 1 ? "s" : ""}</Badge>
                               )}
                             </div>
                             <p className="text-xs text-primary font-medium">{app.worker.specialty}</p>
                             <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
                               <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{app.worker.location}</span>
-                              <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-primary text-primary" />{app.worker.rating} ({app.worker.reviewCount} reviews)</span>
+                              {flags.reviews ? (
+                                <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-primary text-primary" />{app.worker.rating} ({app.worker.reviewCount} reviews)</span>
+                              ) : null}
                               <span>{app.worker.experience} exp</span>
                             </div>
+                            {flags.credentials ? (
                             <CredentialTrustSummary
                               className="mt-2"
                               credentials={
@@ -760,6 +774,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                                 ).credentials ?? []
                               }
                             />
+                            ) : null}
                             <div className="mt-2 rounded-md bg-muted/50 px-3 py-2">
                               <p className="text-xs text-muted-foreground">
                                 <span className="font-medium">For:</span> {app.job.title} &middot; {app.job.dates}
@@ -782,7 +797,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                               onDone={() => onRefresh?.()}
                             />
                           )}
-                          {app.status === "accepted" && app.job.status === "completed" && (
+                          {flags.reviews && app.status === "accepted" && app.job.status === "completed" && (
                             <Button
                               size="sm"
                               variant="outline"
@@ -795,7 +810,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
                           )}
                         </div>
                       </div>
-                      {(app.status === "pending" || app.status === "accepted") && (
+                      {flags.messages && (app.status === "pending" || app.status === "accepted") && (
                         <MessageThread
                           applicationId={app.id}
                           currentRole="clinic"
@@ -815,6 +830,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
         </TabsContent>
 
         {/* Reviews Tab (received + given) */}
+        {flags.reviews ? (
         <TabsContent value="reviews">
           <div className="mb-4 flex gap-2">
             <Button
@@ -935,6 +951,7 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
             )}
           </div>
         </TabsContent>
+        ) : null}
 
         {/* Billing Tab */}
         <TabsContent value="billing">
@@ -959,9 +976,10 @@ export function ClinicDashboard({ data, onRefresh }: { data: DashboardData; onRe
         onTabChange={setActiveTab}
         items={clinicMobileNavItems({
           pendingApps,
-          unreadMessages: totalUnreadMessages,
+          unreadMessages: flags.messages ? totalUnreadMessages : 0,
+          messagesEnabled: flags.messages,
         })}
-        moreItems={clinicMobileMoreItems()}
+        moreItems={clinicMobileMoreItems({ reviewsEnabled: flags.reviews })}
         moreTitle="More"
         moreDescription="Reviews, billing, and account"
       />
