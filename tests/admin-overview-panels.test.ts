@@ -174,8 +174,9 @@ test("admin overview queries load a dedicated data source for every tile", () =>
   }
 });
 
-test("admin overview page still renders feature toggles", () => {
+test("admin overview page renders KPI panels without feature toggles", () => {
   const source = fs.readFileSync(path.join(root, "src/app/admin/page.tsx"), "utf8");
-  assert.match(source, /AdminFeatureToggles/);
   assert.match(source, /KpiDetailPanels/);
+  assert.equal(source.includes("AdminFeatureToggles"), false);
+  assert.equal(source.includes("feature-flags"), false);
 });

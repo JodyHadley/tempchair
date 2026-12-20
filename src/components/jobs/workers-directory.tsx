@@ -24,13 +24,7 @@ function initialsFor(worker: WorkerDirectoryItem): string {
   return `${worker.firstName[0] ?? ""}${worker.lastName[0] ?? ""}`.toUpperCase();
 }
 
-export function WorkersDirectory({
-  workers,
-  reviewsEnabled = true,
-}: {
-  workers: WorkerDirectoryItem[];
-  reviewsEnabled?: boolean;
-}) {
+export function WorkersDirectory({ workers }: { workers: WorkerDirectoryItem[] }) {
   const [specialty, setSpecialty] = useState<SpecialtyFilter>("All");
   const [query, setQuery] = useState("");
   const hasFullProfiles = workers.some((worker) => worker.access === "full");
@@ -151,12 +145,10 @@ export function WorkersDirectory({
                           <MapPin className="h-3 w-3" />
                           {worker.location}
                         </span>
-                        {reviewsEnabled ? (
-                          <span className="flex items-center gap-1">
-                            <Star className="h-3 w-3 fill-primary text-primary" />
-                            {worker.rating} ({worker.reviewCount})
-                          </span>
-                        ) : null}
+                        <span className="flex items-center gap-1">
+                          <Star className="h-3 w-3 fill-primary text-primary" />
+                          {worker.rating} ({worker.reviewCount})
+                        </span>
                       </div>
                     </>
                   ) : (

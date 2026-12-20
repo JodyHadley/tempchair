@@ -13,7 +13,6 @@ import {
 import { escapeHtml } from "@/lib/escape-html";
 import { emailLogoHtml } from "@/lib/email/logo";
 import { emailReplyTo } from "@/lib/email/core";
-import { featureDisabledResult, isFeatureEnabled } from "@/lib/feature-flags/store";
 
 export async function sendMessage(data: {
   applicationId: string;
@@ -23,9 +22,6 @@ export async function sendMessage(data: {
   senderId: string;
 }) {
   try {
-    const disabled = await featureDisabledResult("messages");
-    if (disabled) return disabled;
-
     const session = await requireSession();
 
     // Session must match claimed sender identity
@@ -143,7 +139,6 @@ export async function sendMessage(data: {
 
 export async function getMessagesForApplication(applicationId: string) {
   try {
-    if (!(await isFeatureEnabled("messages"))) return [];
     const session = await requireSession();
     const app = await prisma.application.findUnique({
       where: { id: applicationId },
@@ -173,8 +168,6 @@ export async function markMessagesAsRead(
   readerRole: "worker" | "clinic",
 ) {
   try {
-    if (!(await isFeatureEnabled("messages"))) return;
-
     const session = await requireSession();
     if (session.role !== readerRole && !session.isAdmin) {
       throw new AuthError("Access denied.");
@@ -212,7 +205,6 @@ export async function getUnreadMessageCount(
   userRole: "worker" | "clinic",
 ) {
   try {
-    if (!(await isFeatureEnabled("messages"))) return 0;
     if (userRole === "worker") {
       await requireWorker(userId);
       return prisma.message.count({
@@ -259,7 +251,6 @@ export async function getMessageInbox(
   userRole: "worker" | "clinic",
 ): Promise<MessageThreadSummary[]> {
   try {
-    if (!(await isFeatureEnabled("messages"))) return [];
     if (userRole === "worker") {
       await requireWorker(userId);
     } else {

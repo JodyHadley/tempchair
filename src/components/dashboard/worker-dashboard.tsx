@@ -51,7 +51,6 @@ import {
   ClockIcon,
 } from "lucide-react";
 import type { getWorkerDashboardData } from "@/lib/db/actions";
-import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags/keys";
 
 type DashboardData = Awaited<ReturnType<typeof getWorkerDashboardData>>;
 
@@ -66,18 +65,17 @@ const statusConfig: Record<StatusKey, { label: string; variant: "default" | "sec
 
 export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRefresh?: () => void }) {
   const { worker, applications, reviews, reviewsGiven, credentials } = data;
-  const flags = data.featureFlags ?? DEFAULT_FEATURE_FLAGS;
   const searchParams = useSearchParams();
   const [editing, setEditing] = useState(false);
   const [reviewingShift, setReviewingShift] = useState<string | null>(null);
   const [editingReview, setEditingReview] = useState<string | null>(null);
   const tabParam = searchParams.get("tab");
   const urlTab =
-    (tabParam === "messages" && flags.messages) ||
+    tabParam === "messages" ||
     tabParam === "applications" ||
     tabParam === "shifts" ||
-    (tabParam === "credentials" && flags.credentials) ||
-    (tabParam === "reviews" && flags.reviews) ||
+    tabParam === "credentials" ||
+    tabParam === "reviews" ||
     tabParam === "settings"
       ? tabParam
       : null;
@@ -168,13 +166,13 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
 
   const nextActions = buildWorkerNextActions({
     profileComplete,
-    credentialsCount: flags.credentials ? credentials.length : 1,
+    credentialsCount: credentials.length,
     applicationsCount: applications.length,
     pendingApps,
     upcomingShifts,
-    unreadMessages: flags.messages ? totalUnreadMessages : 0,
-    expiringCredentials: flags.credentials ? expiringCredentials : 0,
-    completedNeedingReview: flags.reviews ? completedNeedingReview : 0,
+    unreadMessages: totalUnreadMessages,
+    expiringCredentials,
+    completedNeedingReview,
   });
 
   return (
@@ -200,15 +198,13 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
             action: { type: "tab", value: "overview" },
             actionLabel: "Edit profile",
           },
-          ...(flags.credentials
-            ? [{
-                id: "credential",
-                label: "Add a credential",
-                done: credentials.length > 0,
-                action: { type: "tab" as const, value: "credentials" },
-                actionLabel: "Add credential",
-              }]
-            : []),
+          {
+            id: "credential",
+            label: "Add a credential",
+            done: credentials.length > 0,
+            action: { type: "tab", value: "credentials" },
+            actionLabel: "Add credential",
+          },
           {
             id: "apply",
             label: "Apply to a position",
@@ -228,27 +224,21 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
               <TabsTrigger value="applications" className="px-3">
                 Applications ({applications.length})
               </TabsTrigger>
-              {flags.messages ? (
-                <TabsTrigger value="messages" className="px-3">
-                  Messages
-                  {totalUnreadMessages > 0 && (
-                    <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                      {totalUnreadMessages}
-                    </span>
-                  )}
-                </TabsTrigger>
-              ) : null}
+              <TabsTrigger value="messages" className="px-3">
+                Messages
+                {totalUnreadMessages > 0 && (
+                  <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                    {totalUnreadMessages}
+                  </span>
+                )}
+              </TabsTrigger>
               <TabsTrigger value="shifts" className="px-3">Shifts</TabsTrigger>
-              {flags.reviews ? (
-                <TabsTrigger value="reviews" className="px-3">
-                  Reviews ({reviews.length + reviewsGiven.length})
-                </TabsTrigger>
-              ) : null}
-              {flags.credentials ? (
-                <TabsTrigger value="credentials" className="px-3">
-                  Credentials ({credentials.length})
-                </TabsTrigger>
-              ) : null}
+              <TabsTrigger value="reviews" className="px-3">
+                Reviews ({reviews.length + reviewsGiven.length})
+              </TabsTrigger>
+              <TabsTrigger value="credentials" className="px-3">
+                Credentials ({credentials.length})
+              </TabsTrigger>
               <TabsTrigger value="settings" className="px-3">Settings</TabsTrigger>
             </TabsList>
           </DashboardTabsScroll>
@@ -288,13 +278,11 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                     <MapPin className="h-3.5 w-3.5" />
                     {worker.location}
                   </div>
-                  {flags.reviews ? (
-                    <div className="mt-1 flex items-center gap-1 text-sm">
-                      <Star className="h-3.5 w-3.5 fill-primary text-primary" />
-                      <span className="font-medium">{worker.rating}</span>
-                      <span className="text-muted-foreground">({worker.reviewCount} reviews)</span>
-                    </div>
-                  ) : null}
+                  <div className="mt-1 flex items-center gap-1 text-sm">
+                    <Star className="h-3.5 w-3.5 fill-primary text-primary" />
+                    <span className="font-medium">{worker.rating}</span>
+                    <span className="text-muted-foreground">({worker.reviewCount} reviews)</span>
+                  </div>
                   <Separator className="my-4" />
                   <div className="w-full text-left space-y-2">
                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Experience</p>
@@ -388,7 +376,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                 </CardContent>
               </Card>
 
-              {flags.reviews && reviews.length > 0 && (
+              {reviews.length > 0 && (
                 <Card>
                   <CardHeader><CardTitle className="text-base">Latest Reviews</CardTitle></CardHeader>
                   <CardContent>
@@ -416,7 +404,6 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
         </TabsContent>
 
         {/* Messages inbox */}
-        {flags.messages ? (
         <TabsContent value="messages">
           <MessagesInbox
             threads={messageThreads}
@@ -429,7 +416,6 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
             onThreadOpened={() => onRefresh?.()}
           />
         </TabsContent>
-        ) : null}
 
         {/* Applications Tab */}
         <TabsContent value="applications">
@@ -490,7 +476,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                           )}
                         </div>
                       </div>
-                      {flags.messages && (app.status === "pending" || app.status === "accepted") && (
+                      {(app.status === "pending" || app.status === "accepted") && (
                         <MessageThread
                           applicationId={app.id}
                           currentRole="worker"
@@ -544,7 +530,7 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                 <div className="space-y-3">
                   {completedShifts.map((a) => (
                     <div key={a.id}>
-                      {flags.reviews && reviewingShift === a.id ? (
+                      {reviewingShift === a.id ? (
                         <ReviewForm
                           fromWorkerId={worker.id}
                           fromRole="worker"
@@ -573,16 +559,14 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
                                 </div>
                               </div>
                               <div className="flex items-center gap-2">
-                                {flags.reviews ? (
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setReviewingShift(a.id)}
-                                  >
-                                    <MessageSquarePlus className="h-3.5 w-3.5 mr-1" />
-                                    Review
-                                  </Button>
-                                ) : null}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setReviewingShift(a.id)}
+                                >
+                                  <MessageSquarePlus className="h-3.5 w-3.5 mr-1" />
+                                  Review
+                                </Button>
                                 <Badge variant="secondary">Completed</Badge>
                               </div>
                             </div>
@@ -608,7 +592,6 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
         </TabsContent>
 
         {/* Reviews Tab (received + given) */}
-        {flags.reviews ? (
         <TabsContent value="reviews">
           <div className="mb-4 flex gap-2">
             <Button
@@ -730,10 +713,8 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
             )}
           </div>
         </TabsContent>
-        ) : null}
 
         {/* Credentials Tab */}
-        {flags.credentials ? (
         <TabsContent value="credentials">
           <CredentialVault
             credentials={credentials}
@@ -742,7 +723,6 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
             onRefresh={onRefresh}
           />
         </TabsContent>
-        ) : null}
 
         {/* Settings Tab */}
         <TabsContent value="settings">
@@ -762,13 +742,9 @@ export function WorkerDashboard({ data, onRefresh }: { data: DashboardData; onRe
         activeTab={activeTab}
         onTabChange={setActiveTab}
         items={workerMobileNavItems({
-          unreadMessages: flags.messages ? totalUnreadMessages : 0,
-          messagesEnabled: flags.messages,
+          unreadMessages: totalUnreadMessages,
         })}
-        moreItems={workerMobileMoreItems({
-          credentialsEnabled: flags.credentials,
-          reviewsEnabled: flags.reviews,
-        })}
+        moreItems={workerMobileMoreItems()}
         moreTitle="More"
         moreDescription="Shifts, credentials, reviews, and account"
         moreFooter={
