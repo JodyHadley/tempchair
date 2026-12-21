@@ -79,17 +79,19 @@ export function HeroPreview() {
           </div>
         </article>
 
-        <article className="rounded-lg border border-border bg-white p-5 shadow-[0_20px_44px_rgba(0,0,0,0.3)] xl:absolute xl:bottom-0 xl:right-0 xl:z-40 xl:w-[280px]">
+        <article className="rounded-lg border border-border bg-white p-5 shadow-[0_20px_44px_rgba(0,0,0,0.3)] xl:absolute xl:bottom-0 xl:right-0 xl:z-40 xl:w-[320px]">
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#9A7016]">
             <span className="h-2.5 w-2.5 rounded-full bg-gold shadow-[0_0_0_4px_rgba(200,149,37,0.18)]" />
             Job-match alerts
           </p>
-          <p className="mt-2.5 text-base font-semibold leading-snug tracking-[-0.02em] text-navy">
+          <p className="mt-2.5 text-balance text-base font-semibold leading-snug tracking-[-0.02em] text-navy">
             Open hygienist shifts near Boise
           </p>
-          <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-            <Bell className="h-4 w-4 shrink-0 text-primary" />
-            Optional email alerts when you opt in
+          <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
+            <Bell className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span className="text-pretty">
+              Optional email alerts when you opt{"\u00A0"}in
+            </span>
           </p>
         </article>
       </div>
