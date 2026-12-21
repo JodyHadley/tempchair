@@ -62,6 +62,8 @@ const clinic: ClinicFullRecord = {
   initials: "BF",
   location: "Boise, ID",
   address: "1234 Main St, Boise, ID 83702",
+  latitude: 43.615,
+  longitude: -116.2023,
   phone: "(208) 555-0101",
   description: "Family practice",
   website: "https://example.com",
@@ -118,6 +120,9 @@ test("unauthenticated visitors see clinic names only", () => {
   assert.deepEqual(payloadHasRestrictedKeys(list.body, RESTRICTED_CLINIC_FIELDS), []);
   const detail = clinicDetailResponse(signedOut, clinic);
   assert.deepEqual(payloadHasRestrictedKeys(detail.body, RESTRICTED_CLINIC_FIELDS), []);
+  assert.equal(JSON.stringify(detail.body).includes("1234 Main St"), false);
+  assert.equal(JSON.stringify(detail.body).includes("43.615"), false);
+  assert.equal(JSON.stringify(detail.body).includes("-116.2023"), false);
 });
 
 test("unauthenticated visitors see worker names only", () => {
@@ -148,6 +153,8 @@ test("authenticated workers can see jobs and full clinic details", () => {
   assert.equal(clinics.body.access, "full");
   const first = (clinics.body.clinics as ClinicFullRecord[])[0];
   assert.equal(first?.address, clinic.address);
+  assert.equal(first?.latitude, clinic.latitude);
+  assert.equal(first?.longitude, clinic.longitude);
   assert.equal(first?.phone, clinic.phone);
 });
 

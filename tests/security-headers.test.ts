@@ -94,6 +94,8 @@ test("production CSP allowlists browser origins this app uses and blocks eval", 
   assert.ok(frame.includes("https://js.stripe.com"));
   assert.ok(frame.includes("https://hooks.stripe.com"));
   assert.ok(frame.includes("https://checkout.stripe.com"));
+  assert.ok(frame.includes("https://www.google.com"));
+  assert.ok(frame.includes("https://maps.google.com"));
 
   assert.ok(connect.includes("'self'"));
   assert.ok(connect.includes("https://*.supabase.co"));

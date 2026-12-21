@@ -20,6 +20,8 @@
  *   `fonts.gstatic.com`, or Google Analytics tag is used.
  * - Clinic logos are same-origin under `/clinic-logos/`, or an arbitrary
  *   https URL when the scraper could not download one.
+ * - Google Maps Embed iframes on signed-in clinic profiles
+ *   (`https://www.google.com/maps/embed/` and `maps.google.com`).
  * - Have I Been Pwned is called only from the server, so it is not in CSP.
  */
 
@@ -117,6 +119,8 @@ export function contentSecurityPolicy(options: SecurityHeaderOptions = {}): stri
     "https://hooks.stripe.com",
     "https://checkout.stripe.com",
     "https://m.stripe.network",
+    "https://www.google.com",
+    "https://maps.google.com",
   ];
 
   return [

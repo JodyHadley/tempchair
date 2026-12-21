@@ -29,6 +29,8 @@ export const RESTRICTED_CLINIC_FIELDS = [
   "contactName",
   "location",
   "address",
+  "latitude",
+  "longitude",
   "phone",
   "website",
   "description",
@@ -90,6 +92,8 @@ export type ClinicFullRecord = ClinicNameRecord & {
   initials: string;
   location: string;
   address: string;
+  latitude: number | null;
+  longitude: number | null;
   phone: string;
   description: string;
   website: string | null;
@@ -170,6 +174,8 @@ export function serializeClinicForViewer(
       initials: clinic.initials,
       location: clinic.location,
       address: clinic.address,
+      latitude: clinic.latitude,
+      longitude: clinic.longitude,
       phone: clinic.phone,
       description: clinic.description,
       website: clinic.website,
