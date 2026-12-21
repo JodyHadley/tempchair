@@ -122,6 +122,10 @@ model ClinicProfile {
   initials       String
   location       String
   address        String
+  /// WGS84 latitude for Map / Street View. Null until coordinates are verified.
+  latitude       Float?
+  /// WGS84 longitude for Map / Street View. Null until coordinates are verified.
+  longitude      Float?
   phone          String   @default("")
   description    String
   /// Practice website URL from scrape or clinic edit

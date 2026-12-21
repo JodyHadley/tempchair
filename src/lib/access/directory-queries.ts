@@ -53,6 +53,8 @@ const CLINIC_FULL_SELECT = {
   initials: true,
   location: true,
   address: true,
+  latitude: true,
+  longitude: true,
   phone: true,
   description: true,
   website: true,
@@ -100,6 +102,8 @@ function toClinicFull(row: {
   initials?: string;
   location?: string;
   address?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   phone?: string;
   description?: string;
   website?: string | null;
@@ -114,6 +118,8 @@ function toClinicFull(row: {
     initials: row.initials ?? "",
     location: row.location ?? "",
     address: row.address ?? "",
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
     phone: row.phone ?? "",
     description: row.description ?? "",
     website: row.website ?? null,
